@@ -1,0 +1,10 @@
+# Keep deployment credentials out of version control alongside the root .env rules.
+*.pem
+*.key
+*.p12
+*.pfx
+private-key*
+private_key*
+*.keystore
+keystore/
+secrets/

@@ -40,6 +40,7 @@ let state: GameState = {
   pending: null, error: null, queue: null, location: { scene: 'boot' }, panel: null,
   selectedTool: TOOL_IDS.shovel, toasts: [], dialog: null, lastFind: null,
 };
+let sessionVersion = 0;
 let adapter: GameAdapter = new LocalAdapter(state.profile, browserStore);
 const listeners = new Set<() => void>();
 const claimed = new Set<string>(); // board tile keys already queued/rewarded in this session
@@ -92,31 +93,39 @@ function friendly(e: unknown): string {
 /** Runs one adapter action. Rewards are applied only from the adapter's confirmed snapshot. */
 async function run(label: string, fn: () => Promise<{ snapshot: PlayerSnapshot; txHash?: string }>, opts: { flushFirst?: boolean; retry?: () => void } = {}): Promise<boolean> {
   if (state.pending) { toast(`Please wait: ${state.pending}`, 'warn'); return false; }
+  const version = sessionVersion;
   if (opts.flushFirst && state.queue?.tiles.length) {
     await flushQueue();
-    if (state.queue?.tiles.length) return false;
+    if (version !== sessionVersion || state.queue?.tiles.length || state.pending) return false;
   }
   const before = state.snapshot;
   set({ pending: state.mode === 'chain' ? `${label} — waiting for KUB confirmation…` : `${label}…`, error: null });
   try {
     const r = await fn();
+    if (version !== sessionVersion) return false;
     set({ snapshot: r.snapshot, pending: null, lastTx: r.txHash ?? state.lastTx });
     describeChanges(before, r.snapshot);
-    if (r.snapshot.finished && !before?.finished) setTimeout(() => void travel({ scene: 'ending' }), 1200);
+    if (r.snapshot.finished && !before?.finished) setTimeout(() => version === sessionVersion && void travel({ scene: 'ending' }), 1200);
     return true;
   } catch (e) {
+    if (version !== sessionVersion) return false;
     set({ pending: null, error: { message: `${label} failed: ${friendly(e)}`, retry: opts.retry } });
     return false;
   }
 }
 
 export async function init() {
+  const version = ++sessionVersion;
+  const active = adapter;
   set({ loading: true });
   try {
-    const { account, chainId } = await adapter.connect();
-    const snapshot = await adapter.getPlayer();
+    const { account, chainId } = await active.connect();
+    if (version !== sessionVersion) return;
+    const snapshot = await active.getPlayer();
+    if (version !== sessionVersion) return;
     set({ account, chainId, snapshot, loading: false, error: null });
   } catch (e) {
+    if (version !== sessionVersion) return;
     set({ loading: false, error: { message: friendly(e), retry: () => void init() } });
   }
 }
@@ -124,6 +133,8 @@ export async function init() {
 /** Explicit mode switch. Clears pending UI and queue; never copies balances between modes. */
 export async function setMode(mode: Mode) {
   if (state.pending) { toast('Wait for the pending action first.', 'warn'); return; }
+  const version = ++sessionVersion;
+  flushing = null;
   claimed.clear();
   set({ queue: null, snapshot: null, account: null, chainId: undefined, error: null, lastTx: undefined, panel: null });
   if (mode === 'local') {
@@ -132,9 +143,11 @@ export async function setMode(mode: Mode) {
   } else {
     try {
       const { adapter: a, config } = await loadChainAdapter();
+      if (version !== sessionVersion) return;
       adapter = a; set({ mode, explorerUrl: config.explorerUrl });
       watchWallet();
     } catch (e) {
+      if (version !== sessionVersion) return;
       adapter = new LocalAdapter(state.profile, browserStore);
       set({ mode: 'local', error: { message: `KUB mode unavailable: ${friendly(e)}` } });
     }
@@ -165,7 +178,8 @@ function watchWallet() {
   const reload = () => {
     if (state.mode !== 'chain') return;
     claimed.clear();
-    set({ queue: null, pending: null, error: null });
+    flushing = null;
+    set({ queue: null, pending: null, error: null, account: null, chainId: undefined, snapshot: null, lastTx: undefined, lastFind: null });
     toast('Wallet account or network changed — reloading confirmed state.', 'warn');
     void init();
   };
@@ -208,12 +222,14 @@ export function flushQueue(): Promise<void> {
   if (flushing) return flushing.then(() => (state.queue?.tiles.length && state.mode === 'local' ? flushQueue() : undefined));
   const q = state.queue;
   if (!q || q.tiles.length === 0) return Promise.resolve();
+  const version = sessionVersion;
   const batch = q.tiles.slice(0, MAX_BATCH);
   flushing = (async () => {
     const before = state.snapshot;
     const ok = await run(`Excavate ${batch.length} tile${batch.length > 1 ? 's' : ''}`, () => adapter.excavate(q.city, batch.map((t) => t.tile)), {
       retry: () => void flushQueue(),
     });
+    if (version !== sessionVersion) return;
     if (ok) {
       const rest = (state.queue?.tiles ?? []).filter((t) => !batch.includes(t));
       set({ queue: rest.length ? { city: q.city, tiles: rest } : null });
@@ -224,9 +240,9 @@ export function flushQueue(): Promise<void> {
     } else if (state.error) {
       set({ error: { ...state.error, discard: () => discardQueue() } });
     }
-  })().finally(() => { flushing = null; });
+  })().finally(() => { if (version === sessionVersion) flushing = null; });
   return flushing.then(() => (ok2() ? flushQueue() : undefined));
-  function ok2() { return state.mode === 'local' && !state.error && !!state.queue?.tiles.length; }
+  function ok2() { return version === sessionVersion && state.mode === 'local' && !state.error && !!state.queue?.tiles.length; }
 }
 
 /** Drop unsubmitted tiles: they grant nothing (keys stay claimed so they cannot be re-queued). */
