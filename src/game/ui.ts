@@ -25,22 +25,13 @@ export function button(scene: Phaser.Scene, x: number, y: number, label: string,
   return c;
 }
 
-/** Explorer placeholder sprite drawn in code (no external character art supplied). */
-export function ensurePlayerTexture(scene: Phaser.Scene) {
-  if (scene.textures.exists('player')) return;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  g.fillStyle(0x000000, 0.25).fillEllipse(16, 46, 26, 6); // shadow
-  g.fillStyle(0x4a3424).fillRect(9, 34, 6, 10).fillRect(17, 34, 6, 10); // boots/legs
-  g.fillStyle(0x6b7d3a).fillRect(7, 18, 18, 18); // shirt
-  g.fillStyle(0x8a5a2b).fillRect(7, 30, 18, 4); // belt
-  g.fillStyle(0xe8b98a).fillRect(10, 9, 12, 10); // face
-  g.fillStyle(0x2b1d12).fillRect(12, 13, 2, 2).fillRect(18, 13, 2, 2); // eyes
-  g.fillStyle(0xd9b36c).fillRect(4, 6, 24, 4).fillRect(9, 1, 14, 6); // explorer hat
-  g.fillStyle(0x8a5a2b).fillRect(9, 6, 14, 1);
-  g.lineStyle(2, 0x2b1d12).strokeRect(7, 18, 18, 18);
-  g.generateTexture('player', 32, 48);
-  g.destroy();
-}
+/** Explorer sheet: 4x4 frames, rows = down, left, right, up; 4 walk frames each (col 1 = standing). */
+export const EXPLORER = {
+  path: '/assets/characters/explorer-sheet.png', frameW: 224, frameH: 336, baselinePad: 4,
+  dirs: ['down', 'left', 'right', 'up'] as const, idleCol: 1, scale: 0.3,
+};
+export type Facing = (typeof EXPLORER.dirs)[number];
+export const idleFrame = (dir: Facing) => EXPLORER.dirs.indexOf(dir) * 4 + EXPLORER.idleCol;
 
 /** Frame index in the 5x4 tool sheet: rows pickaxe, drill, shovel, brush (== ToolId), cols T1..T5. */
 export const toolFrame = (toolId: number, tier: number) => toolId * 5 + Math.max(0, Math.min(4, tier - 1));

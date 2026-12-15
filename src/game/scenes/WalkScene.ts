@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { inputBlocked, store } from '../../state/store';
 import { H, W, px, type Rect } from '../layout';
-import { C, FONT, ensurePlayerTexture, text } from '../ui';
+import { C, EXPLORER, FONT, idleFrame, text, type Facing } from '../ui';
 
 export interface Hotspot { id: string; label: string; rect: Rect; action: () => void; hint?: () => string | null }
 
@@ -10,7 +10,8 @@ const SPEED = 280;
 const REACH = 90;
 
 export abstract class WalkScene extends Phaser.Scene {
-  protected player!: Phaser.GameObjects.Image;
+  protected player!: Phaser.GameObjects.Sprite;
+  private facing: Facing = 'up';
   protected hotspots: Hotspot[] = [];
   private walk: Rect[] = [];
   private block: Rect[] = [];
@@ -25,8 +26,9 @@ export abstract class WalkScene extends Phaser.Scene {
     this.add.image(0, 0, bgKey).setOrigin(0).setDisplaySize(W, H);
     this.walk = walk; this.block = block; this.hotspots = [];
     this.highlight = this.add.graphics().setDepth(5);
-    ensurePlayerTexture(this);
-    this.player = this.add.image(spawn[0] * W, spawn[1] * H, 'player').setScale(1.7).setOrigin(0.5, 1).setDepth(10);
+    this.facing = 'up';
+    this.player = this.add.sprite(spawn[0] * W, spawn[1] * H, 'explorer', idleFrame('up'))
+      .setScale(EXPLORER.scale).setOrigin(0.5, 1 - EXPLORER.baselinePad / EXPLORER.frameH).setDepth(10);
     this.prompt = text(this, 0, 0, '', 20, C.cream, { backgroundColor: '#2b1d12cc', padding: { x: 8, y: 4 } }).setOrigin(0.5, 1).setDepth(30).setVisible(false);
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', e: 'E' }, false) as typeof this.keys;
@@ -62,18 +64,21 @@ export abstract class WalkScene extends Phaser.Scene {
 
   update(_t: number, dt: number) {
     if (!this.player) return;
-    if (!inputBlocked()) {
-      const k = this.keys;
-      const vx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
-      const vy = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
-      if (vx || vy) {
-        const n = Math.hypot(vx, vy); const step = (SPEED * dt) / 1000;
-        const nx = this.player.x + (vx / n) * step; const ny = this.player.y + (vy / n) * step;
-        if (this.canStand(nx, this.player.y)) this.player.x = nx;
-        if (this.canStand(this.player.x, ny)) this.player.y = ny;
-        if (vx) this.player.setFlipX(vx < 0);
-        this.player.setDepth(10 + this.player.y / H);
-      }
+    const k = this.keys;
+    const free = !inputBlocked();
+    const vx = free ? (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) : 0;
+    const vy = free ? (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) : 0;
+    if (!vx && !vy) {
+      if (this.player.anims.isPlaying) this.player.anims.stop();
+      this.player.setFrame(idleFrame(this.facing));
+    } else {
+      this.facing = vx < 0 ? 'left' : vx > 0 ? 'right' : vy < 0 ? 'up' : 'down';
+      this.player.anims.play(`walk-${this.facing}`, true);
+      const n = Math.hypot(vx, vy); const step = (SPEED * dt) / 1000;
+      const nx = this.player.x + (vx / n) * step; const ny = this.player.y + (vy / n) * step;
+      if (this.canStand(nx, this.player.y)) this.player.x = nx;
+      if (this.canStand(this.player.x, ny)) this.player.y = ny;
+      this.player.setDepth(10 + this.player.y / H);
     }
     let best: Hotspot | null = null; let bd = REACH;
     for (const h of this.hotspots) { const d = this.distTo(h); if (d < bd) { bd = d; best = h; } }
