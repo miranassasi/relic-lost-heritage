@@ -1,19 +1,18 @@
-import assets from './config/assets.json';
+import { useEffect } from 'react';
+import { Hotbar, Overlays, TopBar } from './components/Hud';
+import { PhaserGame } from './game/PhaserGame';
+import { init } from './state/store';
 
-/** Scaffold placeholder: proves React renders and the museum asset path resolves. Machine A replaces this. */
 export function App() {
-  const museum = assets.maps.museum;
+  useEffect(() => { void init(); }, []);
   return (
-    <main className="scaffold">
-      <h1>RELIC</h1>
-      <p>The Lost Heritage — scaffold baseline</p>
-      <img
-        src={museum.path}
-        width={museum.width}
-        height={museum.height}
-        alt="Museum hub map"
-        className="scaffold-map"
-      />
-    </main>
+    <div className="app">
+      <TopBar />
+      <main className="stage">
+        <PhaserGame />
+        <Overlays />
+      </main>
+      <Hotbar />
+    </div>
   );
 }
