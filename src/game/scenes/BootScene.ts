@@ -1,0 +1,28 @@
+import Phaser from 'phaser';
+import assets from '../../config/assets.json';
+import { store, travel } from '../../state/store';
+import { C, text } from '../ui';
+
+export class BootScene extends Phaser.Scene {
+  constructor() { super('Boot'); }
+
+  preload() {
+    const bar = this.add.rectangle(768 - 300, 540, 0, 24, C.gold).setOrigin(0, 0.5);
+    this.add.rectangle(768, 540, 604, 28).setStrokeStyle(3, C.parchment);
+    text(this, 768, 470, 'RELIC — The Lost Heritage', 40, C.cream).setOrigin(0.5);
+    this.load.on('progress', (v: number) => bar.setSize(600 * v, 24));
+    this.load.on('loaderror', (f: Phaser.Loader.File) => text(this, 768, 600, `Missing asset: ${f.src}`, 20, '#ff8a7a').setOrigin(0.5));
+    this.load.image('map-museum', assets.maps.museum.path);
+    this.load.image('map-khon_kaen', assets.maps.khon_kaen.path);
+    this.load.image('map-ayutthaya', assets.maps.ayutthaya.path);
+    this.load.image('map-bangkok', assets.maps.bangkok.path);
+    // 1402x1122 sheet: 280px cells (5 cols x 4 rows); 2px right/bottom margin is ignored.
+    this.load.spritesheet('tools', assets.toolSheet.path, { frameWidth: 280, frameHeight: 280 });
+  }
+
+  create() {
+    const go = () => { if (!store.get().loading) { unsub(); void travel({ scene: 'museum' }); } };
+    const unsub = store.subscribe(go);
+    go();
+  }
+}
