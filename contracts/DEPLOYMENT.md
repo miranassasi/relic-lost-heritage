@@ -45,7 +45,7 @@ Copy `contracts/tools/metamask/testnet.env.example` to `.env.testnet.local` and 
 
 The verified Testnet contract is recorded in [kub-testnet.json](deployments/kub-testnet.json). Use the [Testnet environment template](tools/metamask/testnet.env.example) and select **Play Testnet Demo (MetaMask)** on the Testnet build. Two wallets need tKUB, a completed tutorial and tradeable items to complete an escrow trade.
 
-When hosting both builds together, build the Testnet copy with `npm run build -- --mode testnet --base /testnet/` and deploy it under `/testnet/`. Set `VITE_RELIC_TESTNET_DEMO_URL=/testnet/` for the Mainnet build to show the link on its gateway.
+When hosting both builds together, build the Testnet copy with `npm run build -- --mode testnet --base /testnet/` and deploy it under `/testnet/`. Set `VITE_RELIC_TESTNET_DEMO_URL=/testnet/` for the Mainnet build and `VITE_RELIC_MAINNET_URL=/` for the Testnet build to show links between the two gateways and in Settings.
 
 ## Mainnet review and submission
 

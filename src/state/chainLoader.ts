@@ -12,6 +12,10 @@ type ChainModule = { createChainAdapter?: (c: ChainConfig, wallet?: Eip1193Provi
 const modules = import.meta.glob<ChainModule>('../blockchain/chainAdapter.ts');
 const loader = Object.values(modules)[0];
 
+export const alternateNetwork = import.meta.env.VITE_KUB_CHAIN_ID === '25925'
+  ? { url: import.meta.env.VITE_RELIC_MAINNET_URL, label: 'Play on KUB Mainnet' }
+  : { url: import.meta.env.VITE_RELIC_TESTNET_DEMO_URL, label: 'Play on KUB Testnet' };
+
 /** Public, non-secret settings only (VITE_*). Returns a reason string when incomplete. */
 export function readChainConfig(env: Record<string, string | undefined> = import.meta.env): ChainConfig | string {
   const chainId = Number(env.VITE_KUB_CHAIN_ID || 96);
