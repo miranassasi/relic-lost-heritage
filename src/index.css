@@ -1,0 +1,28 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #2b1d12;
+  color: #f3e3c3;
+}
+
+body {
+  margin: 0;
+}
+
+.scaffold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+}
+
+.scaffold h1 {
+  margin: 0;
+  letter-spacing: 0.08em;
+}
+
+.scaffold-map {
+  max-width: 100%;
+  height: auto;
+  margin-top: 12px;
+}

@@ -1,0 +1,46 @@
+{
+  "maps": {
+    "museum": {
+      "path": "/assets/maps/museum-hub.webp",
+      "width": 1536,
+      "height": 1024
+    },
+    "khon_kaen": {
+      "path": "/assets/maps/khon-kaen.webp",
+      "width": 1536,
+      "height": 1024
+    },
+    "ayutthaya": {
+      "path": "/assets/maps/ayutthaya.webp",
+      "width": 1536,
+      "height": 1024
+    },
+    "bangkok": {
+      "path": "/assets/maps/bangkok.webp",
+      "width": 1536,
+      "height": 1024
+    }
+  },
+  "toolSheet": {
+    "path": "/assets/tools/tool-sheet.webp",
+    "width": 1402,
+    "height": 1122,
+    "rows": [
+      "pickaxe",
+      "drill",
+      "shovel",
+      "brush"
+    ],
+    "columns": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "notes": [
+    "Bangkok image is pixel-identical to Ayutthaya; temporary placeholder. Replace file only when correct art is available.",
+    "Tool sheet is not a guaranteed uniform sprite atlas. Use approximate cell bounds with visual check."
+  ]
+}

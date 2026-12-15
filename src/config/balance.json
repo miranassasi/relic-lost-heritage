@@ -1,0 +1,490 @@
+{
+  "version": "2.0",
+  "startingCoins": 100,
+  "tutorialReward": 30,
+  "toolTypes": [
+    "pickaxe",
+    "drill",
+    "shovel",
+    "brush"
+  ],
+  "rarities": [
+    "common",
+    "uncommon",
+    "rare",
+    "epic",
+    "legendary"
+  ],
+  "toolTiers": [
+    {
+      "tier": 1,
+      "name": "Basic",
+      "power": 1,
+      "coins": 0,
+      "materials": {}
+    },
+    {
+      "tier": 2,
+      "name": "Reinforced",
+      "power": 2,
+      "coins": 40,
+      "materials": {
+        "stone": 3
+      }
+    },
+    {
+      "tier": 3,
+      "name": "Golden",
+      "power": 3,
+      "coins": 90,
+      "materials": {
+        "iron": 3
+      }
+    },
+    {
+      "tier": 4,
+      "name": "Crystal",
+      "power": 4,
+      "coins": 180,
+      "materials": {
+        "crystal": 2
+      }
+    },
+    {
+      "tier": 5,
+      "name": "Relic",
+      "power": 5,
+      "coins": 350,
+      "materials": {
+        "relic_core": 1
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": 1,
+      "key": "soil",
+      "rarity": "common",
+      "sellPrice": 3
+    },
+    {
+      "id": 2,
+      "key": "stone",
+      "rarity": "common",
+      "sellPrice": 5
+    },
+    {
+      "id": 3,
+      "key": "clay",
+      "rarity": "common",
+      "sellPrice": 6
+    },
+    {
+      "id": 4,
+      "key": "iron",
+      "rarity": "uncommon",
+      "sellPrice": 12
+    },
+    {
+      "id": 5,
+      "key": "ancient_coin",
+      "rarity": "uncommon",
+      "sellPrice": 15
+    },
+    {
+      "id": 6,
+      "key": "fossil_fragment",
+      "rarity": "rare",
+      "sellPrice": 25
+    },
+    {
+      "id": 7,
+      "key": "dinosaur_tooth",
+      "rarity": "rare",
+      "sellPrice": 35
+    },
+    {
+      "id": 8,
+      "key": "ancient_pottery",
+      "rarity": "rare",
+      "sellPrice": 45
+    },
+    {
+      "id": 9,
+      "key": "crystal",
+      "rarity": "epic",
+      "sellPrice": 80
+    },
+    {
+      "id": 10,
+      "key": "dinosaur_skull",
+      "rarity": "epic",
+      "sellPrice": 100
+    },
+    {
+      "id": 11,
+      "key": "golden_ornament",
+      "rarity": "epic",
+      "sellPrice": 120
+    },
+    {
+      "id": 12,
+      "key": "relic_core",
+      "rarity": "legendary",
+      "sellPrice": 200
+    },
+    {
+      "id": 13,
+      "key": "royal_artifact",
+      "rarity": "legendary",
+      "sellPrice": 300
+    },
+    {
+      "id": 14,
+      "key": "mysterious_letter",
+      "rarity": "quest",
+      "sellPrice": null
+    },
+    {
+      "id": 15,
+      "key": "fossil_certificate",
+      "rarity": "quest",
+      "sellPrice": null
+    },
+    {
+      "id": 16,
+      "key": "heritage_seal",
+      "rarity": "quest",
+      "sellPrice": null
+    }
+  ],
+  "tiles": [
+    {
+      "id": "soft_soil",
+      "hp": 1,
+      "tool": "shovel",
+      "minTier": 1,
+      "pool": [
+        "soil",
+        "stone",
+        "clay",
+        "ancient_coin"
+      ]
+    },
+    {
+      "id": "hard_soil",
+      "hp": 3,
+      "tool": "shovel",
+      "minTier": 2,
+      "pool": [
+        "stone",
+        "clay",
+        "iron",
+        "ancient_coin"
+      ]
+    },
+    {
+      "id": "small_rock",
+      "hp": 2,
+      "tool": "pickaxe",
+      "minTier": 1,
+      "pool": [
+        "stone",
+        "iron",
+        "ancient_coin"
+      ]
+    },
+    {
+      "id": "hard_rock",
+      "hp": 5,
+      "tool": "pickaxe",
+      "minTier": 2,
+      "pool": [
+        "stone",
+        "iron",
+        "ancient_coin",
+        "crystal"
+      ]
+    },
+    {
+      "id": "fossil_bed",
+      "hp": 3,
+      "tool": "brush",
+      "minTier": 1,
+      "pool": [
+        "clay",
+        "fossil_fragment",
+        "dinosaur_tooth",
+        "dinosaur_skull"
+      ]
+    },
+    {
+      "id": "ancient_fossil_bed",
+      "hp": 6,
+      "tool": "brush",
+      "minTier": 2,
+      "pool": [
+        "clay",
+        "ancient_pottery",
+        "golden_ornament",
+        "royal_artifact"
+      ]
+    },
+    {
+      "id": "deep_rock",
+      "hp": 6,
+      "tool": "drill",
+      "minTier": 1,
+      "pool": [
+        "stone",
+        "iron",
+        "crystal",
+        "relic_core"
+      ]
+    },
+    {
+      "id": "crystal_deposit",
+      "hp": 10,
+      "tool": "drill",
+      "minTier": 3,
+      "pool": [
+        "iron",
+        "crystal",
+        "relic_core",
+        "royal_artifact"
+      ]
+    }
+  ],
+  "cities": [
+    {
+      "id": "khon_kaen",
+      "tier": 1,
+      "weights": [
+        50,
+        28,
+        15,
+        6,
+        1
+      ],
+      "tileTypes": [
+        "soft_soil",
+        "small_rock",
+        "fossil_bed"
+      ],
+      "achievements": [
+        {
+          "mine": 12
+        },
+        {
+          "discover": {
+            "fossil_fragment": 3
+          }
+        },
+        {
+          "tool": {
+            "shovel": 2
+          }
+        },
+        {
+          "restore": {
+            "coins": 60,
+            "stone": 3
+          }
+        }
+      ],
+      "reward": 60,
+      "key": "fossil_certificate"
+    },
+    {
+      "id": "ayutthaya",
+      "tier": 2,
+      "weights": [
+        40,
+        30,
+        20,
+        8,
+        2
+      ],
+      "tileTypes": [
+        "soft_soil",
+        "hard_soil",
+        "small_rock",
+        "hard_rock",
+        "fossil_bed",
+        "ancient_fossil_bed",
+        "deep_rock"
+      ],
+      "achievements": [
+        {
+          "mine": 18
+        },
+        {
+          "discover": {
+            "ancient_pottery": 2
+          }
+        },
+        {
+          "anyTool": {
+            "types": [
+              "pickaxe",
+              "brush"
+            ],
+            "tier": 3
+          }
+        },
+        {
+          "restore": {
+            "coins": 120,
+            "iron": 3
+          }
+        }
+      ],
+      "reward": 120,
+      "key": "heritage_seal"
+    },
+    {
+      "id": "bangkok",
+      "tier": 3,
+      "weights": [
+        30,
+        30,
+        25,
+        12,
+        3
+      ],
+      "tileTypes": [
+        "soft_soil",
+        "hard_soil",
+        "small_rock",
+        "hard_rock",
+        "fossil_bed",
+        "ancient_fossil_bed",
+        "deep_rock",
+        "crystal_deposit"
+      ],
+      "achievements": [
+        {
+          "mine": 24
+        },
+        {
+          "discover": {
+            "crystal": 2
+          }
+        },
+        {
+          "anyTool": {
+            "types": [
+              "shovel",
+              "pickaxe",
+              "brush",
+              "drill"
+            ],
+            "tier": 4
+          }
+        },
+        {
+          "restore": {
+            "coins": 200,
+            "ancient_coin": 3
+          }
+        }
+      ],
+      "reward": 300,
+      "key": null
+    }
+  ],
+  "achievementReward": {
+    "coins": 20,
+    "xp": 50
+  },
+  "xp": {
+    "mine": 5,
+    "firstRare": 30,
+    "firstEpic": 75,
+    "firstLegendary": 200,
+    "upgrade": 25,
+    "city": 200,
+    "exhibit": 100,
+    "mineCapPerCity": 24
+  },
+  "cityPoolOverrides": {
+    "ayutthaya": {
+      "fossil_bed": [
+        "clay",
+        "ancient_pottery",
+        "golden_ornament"
+      ]
+    },
+    "bangkok": {
+      "fossil_bed": [
+        "clay",
+        "ancient_pottery",
+        "golden_ornament"
+      ]
+    }
+  },
+  "guarantees": {
+    "khon_kaen": {
+      "first6": {
+        "stone": 6
+      },
+      "pity": {
+        "tile": "fossil_bed",
+        "item": "fossil_fragment",
+        "every": 4
+      }
+    },
+    "ayutthaya": {
+      "first6": {
+        "iron": 6
+      },
+      "pity": {
+        "tile": "fossil_bed",
+        "item": "ancient_pottery",
+        "every": 5
+      }
+    },
+    "bangkok": {
+      "first6": {
+        "ancient_coin": 3
+      },
+      "pity": {
+        "tile": "deep_rock",
+        "item": "crystal",
+        "every": 6
+      }
+    }
+  },
+  "tileTypes": {
+    "soft_soil": 0,
+    "hard_soil": 1,
+    "small_rock": 2,
+    "hard_rock": 3,
+    "fossil_bed": 4,
+    "ancient_fossil_bed": 5,
+    "deep_rock": 6,
+    "crystal_deposit": 7
+  },
+  "cityIds": {
+    "khon_kaen": 1,
+    "ayutthaya": 2,
+    "bangkok": 3
+  },
+  "toolIds": {
+    "pickaxe": 0,
+    "drill": 1,
+    "shovel": 2,
+    "brush": 3
+  },
+  "maxBatch": 8,
+  "guaranteeSemantics": "first6 = one-time bundle on sixth mined tile in that city; pity every N eligible harvests without target while discovery goal not met; reset counter on target; pity overrides ordinary drop.",
+  "museumExhibits": [
+    "fossil_fragment",
+    "dinosaur_tooth",
+    "dinosaur_skull",
+    "ancient_pottery",
+    "golden_ornament",
+    "royal_artifact"
+  ],
+  "museumCompletion": "story completion unlocks final exhibition; all 6 discovery entries optional"
+}
