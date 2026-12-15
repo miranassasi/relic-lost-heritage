@@ -30,6 +30,9 @@ export abstract class WalkScene extends Phaser.Scene {
   private unsubs: (() => void)[] = [];
   private pinned: Pinned[] = [];
   private tracking = false;
+  /** Tap/click-to-walk destination (touch play). */
+  private target: { x: number; y: number } | null = null;
+  private touch = false;
 
   protected setupWorld(bgKey: string, spawn: readonly [number, number], walk: Rect[], block: Rect[]) {
     this.add.image(0, 0, bgKey).setOrigin(0).setDisplaySize(W, H);
@@ -39,6 +42,13 @@ export abstract class WalkScene extends Phaser.Scene {
     this.player = this.add.sprite(spawn[0] * W, spawn[1] * H, 'explorer', idleFrame('up'))
       .setScale(EXPLORER.scale).setOrigin(0.5, 1 - EXPLORER.baselinePad / EXPLORER.frameH).setDepth(10);
     this.prompt = text(this, 0, 0, '', 20, C.cream, { backgroundColor: '#2b1d12cc', padding: { x: 8, y: 4 } }).setOrigin(0.5, 1).setDepth(30).setVisible(false);
+    this.target = null;
+    this.touch = this.sys.game.device.input.touch;
+    // Tap or click on open ground to walk there; taps on hotspots are handled by their zones.
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.length || inputBlocked() || !this.canTrack()) return;
+      this.target = { x: p.worldX, y: p.worldY };
+    });
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', e: 'E' }, false) as typeof this.keys;
     this.keys.e.on('down', () => { if (!inputBlocked() && this.near) this.near.action(); });
@@ -114,18 +124,25 @@ export abstract class WalkScene extends Phaser.Scene {
     if (!this.player) return;
     const k = this.keys;
     const free = !inputBlocked();
-    const vx = free ? (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) : 0;
-    const vy = free ? (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) : 0;
+    let vx = free ? (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) : 0;
+    let vy = free ? (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) : 0;
+    if (vx || vy || !free) this.target = null;
+    else if (this.target) {
+      const dx = this.target.x - this.player.x; const dy = this.target.y - this.player.y; const d = Math.hypot(dx, dy);
+      if (d < 8) this.target = null; else { vx = dx / d; vy = dy / d; }
+    }
     if (!vx && !vy) {
       if (this.player.anims.isPlaying) this.player.anims.stop();
       this.player.setFrame(idleFrame(this.facing));
     } else {
-      this.facing = vx < 0 ? 'left' : vx > 0 ? 'right' : vy < 0 ? 'up' : 'down';
+      this.facing = Math.abs(vx) >= Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : vy < 0 ? 'up' : 'down';
       this.player.anims.play(`walk-${this.facing}`, true);
       const n = Math.hypot(vx, vy); const step = (SPEED * dt) / 1000;
       const nx = this.player.x + (vx / n) * step; const ny = this.player.y + (vy / n) * step;
+      const ox = this.player.x; const oy = this.player.y;
       if (this.canStand(nx, this.player.y)) this.player.x = nx;
       if (this.canStand(this.player.x, ny)) this.player.y = ny;
+      if (this.target && this.player.x === ox && this.player.y === oy) this.target = null; // blocked: stop
       this.player.setDepth(10 + this.player.y / H);
     }
     if (this.tracking) {
@@ -143,7 +160,7 @@ export abstract class WalkScene extends Phaser.Scene {
       const r = px(focus.rect);
       this.highlight.fillStyle(C.gold, 0.14).fillRect(r.x, r.y, r.w, r.h).lineStyle(3, C.gold, 0.9).strokeRect(r.x, r.y, r.w, r.h);
       const hint = focus.hint?.();
-      this.prompt.setText(`${focus === this.near ? '[E] ' : ''}${focus.label}${hint ? `\n${hint}` : ''}`)
+      this.prompt.setText(`${focus === this.near ? (this.touch ? 'Tap: ' : '[E] ') : ''}${focus.label}${hint ? `\n${hint}` : ''}`)
         .setPosition(r.x + r.w / 2, Math.max(r.y - 6, 60)).setVisible(true).setAlign('center');
     } else this.prompt.setVisible(false);
   }

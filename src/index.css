@@ -223,3 +223,41 @@ kbd { display: inline-block; min-width: 1.4em; padding: 0 6px; border: 2px solid
 .goal-text small { display: block; color: #5a4632; font-size: 13px; }
 .goal-progress { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 @media (max-width: 760px) { .objective { width: calc(100% - 20px); } .objective-how { display: none; } }
+
+/* ---------- phones: keep the game area as large as possible ---------- */
+@media (max-width: 760px), (max-height: 500px) {
+  .topbar { gap: 6px 8px; padding: 4px 8px; border-bottom-width: 3px; }
+  .brand { font-size: 18px; }
+  .brand small, .nav-label, .tool-label, .hotbar-status .muted { display: none; }
+  .mode-badge { font-size: 11px; padding: 2px 6px; }
+  .stats { font-size: 13px; gap: 8px; }
+  .nav { margin-left: 0; gap: 4px; }
+  .topbar .btn.small { padding: 4px 8px; font-size: 16px; min-height: 36px; }
+  .hotbar { flex-wrap: nowrap; padding: 4px 8px; gap: 6px; border-top-width: 3px; }
+  .tool-slot { min-width: 0; padding: 3px; }
+  .hotbar-status { width: auto; margin-left: auto; font-size: 12px; }
+  .objective { padding: 6px 8px; }
+  .objective-how { display: none; }
+  .objective-title { font-size: 14px; }
+  .objective .btn.small { min-height: 32px; }
+  .dialog p { font-size: 16px; }
+  .modal-head h2 { font-size: 19px; }
+  .modal { max-height: 100%; }
+  .fact-card { max-height: calc(100% - 10px); overflow: auto; }
+}
+/* Landscape phone: small guide box in the corner so the map stays visible. */
+@media (max-height: 500px) {
+  .topbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .topbar > * { flex: none; }
+  .nav { flex-wrap: nowrap; }
+  .objective { width: min(280px, 36%); top: 6px; left: 6px; }
+  .objective-label { display: none; }
+  .objective .btn.ghost { display: none; }
+  .hotbar .tool-icon { width: 34px !important; height: 34px !important; }
+}
+/* Portrait phone: the map is wide, suggest turning the phone. */
+.rotate-tip { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .rotate-tip { display: block; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 15;
+    background: rgba(43, 29, 18, .85); color: var(--parch); padding: 4px 10px; font-size: 13px; white-space: nowrap; pointer-events: none; }
+}
