@@ -55,3 +55,15 @@ it('rejects balances exceeding the safe integer range', async () => {
   await adapter.connect();
   await expect(adapter.getPlayer()).rejects.toThrow(/Unsafe/);
 });
+
+it('checks registration funding before asking the wallet to estimate or send', async () => {
+  const rpc = inject({
+    eth_gasPrice: () => '0x6fc23ac00',
+    eth_getBalance: () => '0x0',
+  });
+  const adapter = createChainAdapter(config);
+  await adapter.connect();
+  await expect(adapter.register()).rejects.toThrow(/This wallet has 0 tKUB/);
+  expect(rpc).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'eth_estimateGas' }));
+  expect(rpc).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'eth_sendTransaction' }));
+});

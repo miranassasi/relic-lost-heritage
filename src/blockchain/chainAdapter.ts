@@ -1,5 +1,5 @@
 import {
-  BrowserProvider, Contract, Interface, ZeroAddress, getAddress, isAddress, toQuantity,
+  BrowserProvider, Contract, Interface, ZeroAddress, formatEther, getAddress, isAddress, toQuantity,
   type Eip1193Provider, JsonRpcSigner, type Result, type TransactionReceipt,
 } from 'ethers';
 import abi from './abi.json';
@@ -37,10 +37,15 @@ function tradeId(id: string) {
 }
 
 function walletError(e: unknown): Error {
-  const err = e as { code?: unknown; message?: string; shortMessage?: string; reason?: string };
+  const err = e as {
+    code?: unknown; message?: string; shortMessage?: string; reason?: string;
+    info?: { error?: { message?: string; data?: { originalError?: { message?: string } } } };
+  };
   const message = err?.message ?? String(e);
   if (err?.code === 4001 || err?.code === 'ACTION_REJECTED') return new Error('Request declined in wallet.');
-  if (err?.code === 'INSUFFICIENT_FUNDS' || /insufficient funds|insufficient balance for gas/i.test(message))
+  const rpcError = err?.info?.error;
+  const gasError = [message, rpcError?.message, rpcError?.data?.originalError?.message].join(' ');
+  if (err?.code === 'INSUFFICIENT_FUNDS' || /insufficient funds|insufficient balance for gas/i.test(gasError))
     return new Error('Insufficient KUB balance for gas on the selected network.');
   return new Error(err?.reason ?? err?.shortMessage ?? message);
 }
@@ -140,7 +145,19 @@ class ChainAdapter implements GameAdapter {
       const tx = { to: this.config.contractAddress, from: s.account, chainId: this.config.chainId,
         data: iface.encodeFunctionData(name, args), type: 0, gasPrice };
       await this.check(s);
-      const gasLimit = await s.signer.estimateGas(tx);
+      const registrationBalance = name === 'registerPlayer' ? await s.provider.getBalance(s.account) : undefined;
+      const symbol = this.config.chainId === 25925 ? 'tKUB' : 'KUB';
+      if (registrationBalance === 0n)
+        throw new Error(`This wallet has 0 ${symbol}. Add ${symbol} on the connected network or switch wallets, then register again.`);
+      const gasLimit = await s.signer.estimateGas(tx).catch(async error => {
+        if (walletError(error).message === 'missing revert data' &&
+            await s.provider.getBalance(s.account).catch(() => undefined) === 0n) {
+          throw new Error('Insufficient KUB balance for gas on the selected network.');
+        }
+        throw error;
+      });
+      if (registrationBalance !== undefined && registrationBalance < gasLimit * gasPrice)
+        throw new Error(`Registration needs about ${formatEther(gasLimit * gasPrice)} ${symbol} for gas. Add ${symbol} or switch wallets.`);
       await this.check(s);
       hash = await s.signer.sendUncheckedTransaction({ ...tx, gasLimit });
       const deadline = Date.now() + 180_000;
