@@ -23,6 +23,7 @@ export function PhaserGame() {
       scene: [BootScene, MuseumScene, TutorialScene, WorldMapScene, CityScene, EndingScene],
       input: { keyboard: { capture: [] } },
     });
+    if (import.meta.env.DEV) (window as unknown as { __relicGame: Phaser.Game }).__relicGame = game;
     let current = 'boot'; let currentCity: number | undefined;
     const route = () => {
       const loc = store.get().location;

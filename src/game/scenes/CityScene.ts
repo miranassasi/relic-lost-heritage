@@ -24,15 +24,18 @@ export class CityScene extends WalkScene {
     this.addHotspot({ id: 'station', label: 'Field Station — City Goals', rect: L.station, action: () => openPanel('progress', this.cityId) });
     this.addHotspot({ id: 'exit', label: 'Back to World Map', rect: L.exit, action: () => void travel({ scene: 'worldmap' }) });
     this.banner(c.name, L.subtitle);
-    if (this.cityId === 3) text(this, 20, 990, 'Temporary art: Bangkok map pending (reuses Ayutthaya image)', 16, C.cream, { backgroundColor: '#2b1d12cc', padding: { x: 6, y: 2 } }).setDepth(40);
+    if (this.cityId === 3) this.pin(text(this, 20, 990, 'Temporary art: Bangkok map pending (reuses Ayutthaya image)', 16, C.cream, { backgroundColor: '#2b1d12cc', padding: { x: 6, y: 2 } }).setDepth(40), 20, 990);
     const p = store.get().snapshot;
     if (!p || this.cityId > p.unlockedCity) void travel({ scene: 'worldmap' });
   }
 
   private openBoard(name: string) {
     if (this.board) return;
-    this.board = new ExcavationBoard(this, this.cityId, name, () => { this.board?.destroy(); this.board = null; });
+    this.stopTracking();
+    this.board = new ExcavationBoard(this, this.cityId, name, () => { this.board?.destroy(); this.board = null; this.startTracking(450); });
   }
+
+  protected canTrack() { return !this.board; }
 
   update(t: number, dt: number) { if (!this.board) super.update(t, dt); }
 }

@@ -8,6 +8,13 @@ export interface Hotspot { id: string; label: string; rect: Rect; action: () => 
 
 const SPEED = 280;
 const REACH = 90;
+/** Camera tracking: zoomed follow with smoothing and a look-ahead in the walking direction. */
+const ZOOM = 1.7;
+const FOLLOW_LERP = 0.08;
+const LOOK_AHEAD = { x: 110, y: 70 };
+const LOOK_LERP = 0.04;
+
+interface Pinned { obj: Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.ScrollFactor; x: number; y: number }
 
 export abstract class WalkScene extends Phaser.Scene {
   protected player!: Phaser.GameObjects.Sprite;
@@ -21,10 +28,12 @@ export abstract class WalkScene extends Phaser.Scene {
   private hovered: Hotspot | null = null;
   private near: Hotspot | null = null;
   private unsubs: (() => void)[] = [];
+  private pinned: Pinned[] = [];
+  private tracking = false;
 
   protected setupWorld(bgKey: string, spawn: readonly [number, number], walk: Rect[], block: Rect[]) {
     this.add.image(0, 0, bgKey).setOrigin(0).setDisplaySize(W, H);
-    this.walk = walk; this.block = block; this.hotspots = [];
+    this.walk = walk; this.block = block; this.hotspots = []; this.pinned = []; this.tracking = false;
     this.highlight = this.add.graphics().setDepth(5);
     this.facing = 'up';
     this.player = this.add.sprite(spawn[0] * W, spawn[1] * H, 'explorer', idleFrame('up'))
@@ -34,6 +43,45 @@ export abstract class WalkScene extends Phaser.Scene {
     this.keys = kb.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', e: 'E' }, false) as typeof this.keys;
     this.keys.e.on('down', () => { if (!inputBlocked() && this.near) this.near.action(); });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.unsubs.forEach((u) => u()); this.unsubs = []; kb.removeAllKeys(false); });
+    // Establishing shot of the whole map, then glide in and start tracking the explorer.
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, W, H).setZoom(1).centerOn(W / 2, H / 2).setRoundPixels(false);
+    this.time.delayedCall(450, () => this.startTracking(1300));
+  }
+
+  /** Smoothly zoom in and follow the explorer. */
+  protected startTracking(ms = 500) {
+    if (!this.canTrack()) return;
+    const cam = this.cameras.main;
+    cam.startFollow(this.player, false, FOLLOW_LERP, FOLLOW_LERP);
+    cam.zoomTo(ZOOM, ms, 'Sine.easeInOut');
+    this.tracking = true;
+  }
+
+  /** Subclasses veto tracking while a full-screen overlay is open. */
+  protected canTrack() { return true; }
+
+  /** Full-map view for overlays (e.g. the excavation board): instant so pointer hits stay exact. */
+  protected stopTracking() {
+    const cam = this.cameras.main;
+    this.tracking = false;
+    cam.stopFollow(); cam.zoomEffect.reset(); cam.setZoom(1).setScroll(0, 0); cam.followOffset.set(0, 0);
+  }
+
+  /** Keep an object fixed on screen at (x, y) in 1536x1024 screen space, independent of zoom/scroll. */
+  protected pin<T extends Pinned['obj']>(obj: T, x: number, y: number): T {
+    obj.setScrollFactor(0);
+    this.pinned.push({ obj, x, y });
+    this.placePinned();
+    return obj;
+  }
+
+  private placePinned() {
+    const z = this.cameras.main.zoom; const cx = W / 2; const cy = H / 2;
+    for (const p of this.pinned) {
+      p.obj.setPosition(cx + (p.x - cx) / z, cy + (p.y - cy) / z);
+      (p.obj as unknown as Phaser.GameObjects.Components.Transform).setScale(1 / z);
+    }
   }
 
   /** Subscribe to the store for the lifetime of this scene. */
@@ -80,6 +128,12 @@ export abstract class WalkScene extends Phaser.Scene {
       if (this.canStand(this.player.x, ny)) this.player.y = ny;
       this.player.setDepth(10 + this.player.y / H);
     }
+    if (this.tracking) {
+      const off = this.cameras.main.followOffset;
+      off.x += (-vx * LOOK_AHEAD.x - off.x) * LOOK_LERP;
+      off.y += (-vy * LOOK_AHEAD.y - off.y) * LOOK_LERP;
+    }
+    this.placePinned();
     let best: Hotspot | null = null; let bd = REACH;
     for (const h of this.hotspots) { const d = this.distTo(h); if (d < bd) { bd = d; best = h; } }
     this.near = best;
@@ -96,6 +150,7 @@ export abstract class WalkScene extends Phaser.Scene {
 
   protected banner(title: string, subtitle?: string) {
     const t = this.add.text(W / 2, 18, title, { fontFamily: FONT, fontSize: '34px', color: C.cream, backgroundColor: '#2b1d12dd', padding: { x: 16, y: 6 } }).setOrigin(0.5, 0).setDepth(40);
-    if (subtitle) text(this, W / 2, t.y + t.height + 4, subtitle, 18, C.cream, { backgroundColor: '#2b1d12aa', padding: { x: 10, y: 3 } }).setOrigin(0.5, 0).setDepth(40);
+    this.pin(t, W / 2, 18);
+    if (subtitle) this.pin(text(this, W / 2, 0, subtitle, 18, C.cream, { backgroundColor: '#2b1d12aa', padding: { x: 10, y: 3 } }).setOrigin(0.5, 0).setDepth(40), W / 2, 18 + t.height + 4);
   }
 }
