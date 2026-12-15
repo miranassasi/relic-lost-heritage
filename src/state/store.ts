@@ -8,10 +8,13 @@ import { CITIES, MAX_BATCH, TOOL_IDS, city as cityDef } from './config';
 import { itemIcon, itemName } from './labels';
 import { LocalAdapter, type KeyValueStore, type ProfileId } from './localAdapter';
 import { loadChainAdapter } from './chainLoader';
+import { CITY_FACTS, ITEM_FACTS, type Fact } from './facts';
+import type { StepAction } from './guide';
+import { totalDiscovered } from './rules';
 
 export type SceneId = 'boot' | 'museum' | 'tutorial' | 'worldmap' | 'city' | 'ending';
 export interface Location { scene: SceneId; city?: CityId }
-export type PanelId = 'inventory' | 'workshop' | 'progress' | 'collection' | 'ranking' | 'trade' | 'settings';
+export type PanelId = 'inventory' | 'workshop' | 'progress' | 'collection' | 'ranking' | 'trade' | 'settings' | 'help';
 export interface Toast { id: number; text: string; kind: 'info' | 'good' | 'warn' }
 export interface Dialog { speaker: string; lines: string[]; onDone?: () => void }
 export interface QueuedTile { key: string; tile: TileId }
@@ -25,6 +28,7 @@ export interface GameState {
   queue: { city: CityId; tiles: QueuedTile[] } | null;
   location: Location; panel: PanelId | null; panelCity?: CityId;
   selectedTool: ToolId; toasts: Toast[]; dialog: Dialog | null; lastFind: Find | null;
+  fact: Fact | null;
 }
 
 const UI_KEY = 'relic.ui.v1';
@@ -38,7 +42,24 @@ function readUi(): { profile: ProfileId } {
 let state: GameState = {
   mode: 'local', profile: readUi().profile, account: null, snapshot: null, loading: true,
   pending: null, error: null, queue: null, location: { scene: 'boot' }, panel: null,
-  selectedTool: TOOL_IDS.shovel, toasts: [], dialog: null, lastFind: null,
+  selectedTool: TOOL_IDS.shovel, toasts: [], dialog: null, lastFind: null, fact: null,
+};
+
+// ---------- first-time help flags (UI only, never game state) ----------
+const HELP_KEY = 'relic.help.v1';
+interface HelpFlags { howTo: boolean; board: boolean; seen: string[] }
+function readHelp(): HelpFlags {
+  try { const h = JSON.parse(browserStore.getItem(HELP_KEY) ?? '{}'); return { howTo: !!h.howTo, board: !!h.board, seen: Array.isArray(h.seen) ? h.seen : [] }; }
+  catch { return { howTo: false, board: false, seen: [] }; }
+}
+export const help = {
+  get: readHelp,
+  mark(patch: Partial<Omit<HelpFlags, 'seen'>> & { seenId?: string }) {
+    const h = readHelp();
+    const next = { ...h, ...patch, seen: patch.seenId && !h.seen.includes(patch.seenId) ? [...h.seen, patch.seenId] : h.seen };
+    delete (next as { seenId?: string }).seenId;
+    browserStore.setItem(HELP_KEY, JSON.stringify(next));
+  },
 };
 let adapter: GameAdapter = new LocalAdapter(state.profile, browserStore);
 const listeners = new Set<() => void>();
@@ -62,12 +83,31 @@ export function openPanel(panel: PanelId | null, panelCity?: CityId) { set({ pan
 export function showDialog(d: Dialog) { set({ dialog: d }); }
 export function closeDialog() { const d = state.dialog; set({ dialog: null }); d?.onDone?.(); }
 export function selectTool(t: ToolId) { set({ selectedTool: t }); }
-export const inputBlocked = () => state.panel !== null || state.dialog !== null;
+export const inputBlocked = () => state.panel !== null || state.dialog !== null || state.fact !== null;
+
+// ---------- knowledge cards ----------
+const factQueue: Fact[] = [];
+export function queueFact(f: Fact) {
+  if (state.fact?.id === f.id || factQueue.some((q) => q.id === f.id)) return;
+  if (state.fact) factQueue.push(f); else set({ fact: f });
+}
+export function closeFact() { set({ fact: factQueue.shift() ?? null }); }
+
+/** Execute a guide step's action button. */
+export function performStep(a: StepAction) {
+  if (a.kind === 'travel') void travel({ scene: a.scene, city: a.city });
+  else if (a.kind === 'panel') openPanel(a.panel);
+  else if (a.kind === 'restore') void restore(a.city);
+}
 
 export async function travel(loc: Location) {
   if (state.queue?.tiles.length) await flushQueue();
   if (state.queue?.tiles.length) { toast('Submit or discard pending tiles before leaving.', 'warn'); return; }
   set({ location: loc, panel: null });
+  if (loc.scene === 'city' && loc.city) {
+    const f = CITY_FACTS[loc.city];
+    if (!readHelp().seen.includes(f.id)) { help.mark({ seenId: f.id }); setTimeout(() => queueFact(f), 3300); }
+  }
 }
 
 // ---------- adapter plumbing ----------
@@ -102,6 +142,9 @@ async function run(label: string, fn: () => Promise<{ snapshot: PlayerSnapshot; 
     const r = await fn();
     set({ snapshot: r.snapshot, pending: null, lastTx: r.txHash ?? state.lastTx });
     describeChanges(before, r.snapshot);
+    if (before) for (const [id, f] of Object.entries(ITEM_FACTS)) {
+      if (totalDiscovered(before, Number(id)) === 0 && totalDiscovered(r.snapshot, Number(id)) > 0) setTimeout(() => queueFact(f), 900);
+    }
     if (r.snapshot.finished && !before?.finished) setTimeout(() => void travel({ scene: 'ending' }), 1200);
     return true;
   } catch (e) {
@@ -152,6 +195,7 @@ export async function switchProfile(profile: ProfileId) {
 
 export function resetLocalSave() {
   LocalAdapter.resetAll(browserStore);
+  browserStore.removeItem(HELP_KEY);
   claimed.clear();
   void setMode('local');
   toast('Local save reset.', 'info');

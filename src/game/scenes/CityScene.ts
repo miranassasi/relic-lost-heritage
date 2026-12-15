@@ -1,6 +1,6 @@
 import type { CityId } from '../../shared/protocol';
 import { city as cityDef } from '../../state/config';
-import { openPanel, store, travel } from '../../state/store';
+import { help, openPanel, showDialog, store, travel } from '../../state/store';
 import { ExcavationBoard } from '../ExcavationBoard';
 import { CITY_LAYOUT, SITE_NAMES } from '../layout';
 import { C, text } from '../ui';
@@ -33,6 +33,14 @@ export class CityScene extends WalkScene {
     if (this.board) return;
     this.stopTracking();
     this.board = new ExcavationBoard(this, this.cityId, name, () => { this.board?.destroy(); this.board = null; this.startTracking(1200); });
+    if (!help.get().board) {
+      help.mark({ board: true });
+      showDialog({ speaker: 'Curator Malee', lines: [
+        'This is a dig board. Each tile shows the TOOL icon it needs and the minimum tier (T1+, T2+…).',
+        'Pick that tool with keys 1–4 (or the bar at the bottom) and click the tile until its HP bar is empty. Your tool tier = damage per hit.',
+        'Tiles with a 🔒 need a better tool — upgrade at the Workshop later. When a board runs out, press “New board”.',
+      ] });
+    }
   }
 
   protected canTrack() { return !this.board; }

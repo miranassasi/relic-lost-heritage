@@ -1,6 +1,6 @@
 import { CITIES, MUSEUM_EXHIBITS } from '../../state/config';
 import { totalDiscovered } from '../../state/rules';
-import { openPanel, register, showDialog, store, toast, travel } from '../../state/store';
+import { help, openPanel, register, showDialog, store, toast, travel } from '../../state/store';
 import { MUSEUM, px } from '../layout';
 import { C, text } from '../ui';
 import { WalkScene } from './WalkScene';
@@ -43,6 +43,7 @@ export class MuseumScene extends WalkScene {
   private intro() {
     const s = store.get();
     if (!s.snapshot || s.dialog) return;
+    if (!help.get().howTo) openPanel('help');
     if (!s.snapshot.registered) {
       showDialog({
         speaker: 'Curator Malee',

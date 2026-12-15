@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { CityId, ToolId, TradeOffer } from '../shared/protocol';
-import { CITIES, ITEMS, LETTER, MUSEUM_EXHIBITS, QUEST_ITEMS, RANKS, TOOL_NAMES, item, rankFor, type Goal } from '../state/config';
-import { goalMet, restoreBlocker, totalDiscovered, upgradeCost } from '../state/rules';
+import type { ToolId, TradeOffer } from '../shared/protocol';
+import { ITEMS, MUSEUM_EXHIBITS, QUEST_ITEMS, RANKS, TOOL_NAMES, item, rankFor } from '../state/config';
+import { totalDiscovered, upgradeCost } from '../state/rules';
 import { itemIcon, itemName } from '../state/labels';
 import { chainUnavailableReason } from '../state/chainLoader';
 import { PROFILES } from '../state/localAdapter';
 import * as S from '../state/store';
-import { ItemChip, Modal, Progress, ToolIcon } from './common';
+import { ItemChip, Modal, ToolIcon } from './common';
 import { ENDING_TITLE } from '../game/scenes/EndingScene';
 
 const useSnap = () => S.useGame((s) => s.snapshot);
@@ -95,68 +95,6 @@ export function WorkshopPanel() {
           );
         })}
       </div>
-    </Modal>
-  );
-}
-
-// ---------------- Quests & city goals ----------------
-function goalText(g: Goal): string {
-  switch (g.kind) {
-    case 'mine': return `Excavate ${g.count} tiles here`;
-    case 'discover': return `Discover ${g.count} × ${itemIcon(g.itemId)} ${itemName(g.itemId)} here`;
-    case 'tool': return `Own ${g.tools.map((t) => TOOL_NAMES[t]).join(' or ')} at T${g.tier}+`;
-    case 'restore': return 'Restore the site';
-  }
-}
-
-export function ProgressPanel({ focus }: { focus?: CityId }) {
-  const p = useSnap(); const pending = usePending();
-  if (!p) return null;
-  const restored = (id: number) => ((p.achievementMasks[id - 1] ?? 0) & 8) !== 0;
-  const quests = [
-    { done: (p.inventory[LETTER] ?? 0) > 0, text: 'Dig the garden patch and find the mysterious letter' },
-    ...CITIES.map((c) => ({ done: restored(c.id), text: `Restore ${c.name}${c.keyItem ? ` → ${itemIcon(c.keyItem)} ${itemName(c.keyItem)}` : ' → final exhibition'}` })),
-  ];
-  const cities = focus ? [...CITIES].sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : a.id - b.id)) : CITIES;
-  return (
-    <Modal title="📜 Quests & City Goals" wide>
-      <ul className="quest-list">{quests.map((q) => <li key={q.text} className={q.done ? 'done' : ''}>{q.done ? '✔' : '○'} {q.text}</li>)}</ul>
-      {p.finished && <p className="title-earned">🏆 Title earned: {ENDING_TITLE}</p>}
-      <div className="city-goals">
-        {cities.map((c) => {
-          const locked = c.id > p.unlockedCity;
-          const mask = p.achievementMasks[c.id - 1] ?? 0;
-          const pct = [0, 1, 2, 3].filter((b) => mask & (1 << b)).length * 25;
-          const block = restoreBlocker(p, c.id);
-          return (
-            <section key={c.id} className={`city-card${locked ? ' locked' : ''}${c.id === focus ? ' focus' : ''}`}>
-              <h3>{c.name} <small>{locked ? '🔒 locked' : `${pct}%`}</small></h3>
-              {c.goals.map((g, bit) => {
-                const ok = (mask & (1 << bit)) !== 0;
-                let val = 0; let max = 1;
-                if (g.kind === 'mine') { val = p.mined[c.id - 1] ?? 0; max = g.count; }
-                if (g.kind === 'discover') { val = p.discovered[c.id - 1]?.[g.itemId] ?? 0; max = g.count; }
-                if (g.kind === 'tool') { val = Math.max(...g.tools.map((t) => p.toolLevels[t])); max = g.tier; }
-                if (g.kind === 'restore') { val = ok ? 1 : 0; }
-                return (
-                  <div key={bit} className={`goal${ok ? ' done' : ''}`}>
-                    <span>{ok ? '🏅' : '▫️'} {goalText(g)}</span>
-                    {g.kind !== 'restore' ? <><Progress value={val} max={max} /><small>{Math.min(val, max)}/{max}</small></> : !ok && <Cost coins={g.coins} materials={g.materials} />}
-                  </div>
-                );
-              })}
-              {!locked && !restored(c.id) && (
-                <div className="restore-row">
-                  <button type="button" className="btn" disabled={!!block || !!pending} onClick={() => void S.restore(c.id)}>Restore {c.name}</button>
-                  {block && <span className="muted">{block}</span>}
-                </div>
-              )}
-              {!locked && !restored(c.id) && goalMet(p, c, c.goals[2]) === false && c.goals[2].kind === 'tool' && <p className="muted">Tip: upgrade at the Workshop.</p>}
-            </section>
-          );
-        })}
-      </div>
-      <p className="muted">Each goal: +20 coins / +50 XP once. Restoring pays the city bonus, grants its quest item and unlocks the next city.</p>
     </Modal>
   );
 }
