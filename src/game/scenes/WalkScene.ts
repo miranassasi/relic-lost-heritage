@@ -10,9 +10,9 @@ const SPEED = 280;
 const REACH = 90;
 /** Camera tracking: zoomed follow with smoothing and a look-ahead in the walking direction. */
 const ZOOM = 1.7;
-const FOLLOW_LERP = 0.08;
+const FOLLOW_LERP = 0.035; // lower = slower, floatier follow
 const LOOK_AHEAD = { x: 110, y: 70 };
-const LOOK_LERP = 0.04;
+const LOOK_LERP = 0.015;
 
 interface Pinned { obj: Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.ScrollFactor; x: number; y: number }
 
@@ -46,7 +46,7 @@ export abstract class WalkScene extends Phaser.Scene {
     // Establishing shot of the whole map, then glide in and start tracking the explorer.
     const cam = this.cameras.main;
     cam.setBounds(0, 0, W, H).setZoom(1).centerOn(W / 2, H / 2).setRoundPixels(false);
-    this.time.delayedCall(450, () => this.startTracking(1300));
+    this.time.delayedCall(700, () => this.startTracking(2400));
   }
 
   /** Smoothly zoom in and follow the explorer. */

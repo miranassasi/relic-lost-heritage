@@ -32,7 +32,7 @@ export class CityScene extends WalkScene {
   private openBoard(name: string) {
     if (this.board) return;
     this.stopTracking();
-    this.board = new ExcavationBoard(this, this.cityId, name, () => { this.board?.destroy(); this.board = null; this.startTracking(450); });
+    this.board = new ExcavationBoard(this, this.cityId, name, () => { this.board?.destroy(); this.board = null; this.startTracking(1200); });
   }
 
   protected canTrack() { return !this.board; }
