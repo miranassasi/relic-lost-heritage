@@ -70,4 +70,6 @@ Unit tests (`npm test`, 28): every rule in docs/INTEGRATION.md incl. bundles onc
 
 **90-second demo path:** museum (curator) → garden path dig → letter → map → Khon Kaen board, wrong tool hint, brush fossil bed → Workshop upgrade → Quests: restore → Ayutthaya unlocked → Trade panel (two wallets on chain, or labelled local A/B) → collection / ranking.
 
+**Player guidance:** first-visit How-to-play (EN/TH, reopen with ❓), always-on "👉 Next step" box (`src/state/guide.ts`, unit-tested), first-board explanation, and the Quests panel (next step → story route → current city goals with how-to). Knowledge cards (EN/TH) appear on the first find of fossil fragment, tooth, skull, pottery, golden ornament, ancient coin and on each city's first visit — every card cites its source (`src/state/facts.ts`, checked 2026-12-15); fictional items (relic core, royal artifact, crystal) have no card.
+
 **Controls:** WASD/arrows walk · E or click interact · 1–4 tools (1 Pickaxe, 2 Drill, 3 Shovel, 4 Brush) · Esc closes panels · Enter advances dialog.

@@ -3,12 +3,13 @@ import type { ToolId } from '../shared/protocol';
 import { TOOL_NAMES, city as cityDef, rankFor, tile as tileDef } from '../state/config';
 import { closeDialog, discardQueue, dismissError, openPanel, selectTool, showDialog, store, travel, useGame, type PanelId } from '../state/store';
 import { ToolIcon } from './common';
-import { CollectionPanel, InventoryPanel, ProgressPanel, RankingPanel, SettingsPanel, TradePanel, WorkshopPanel } from './panels';
+import { CollectionPanel, InventoryPanel, RankingPanel, SettingsPanel, TradePanel, WorkshopPanel } from './panels';
+import { FactCard, HowToPanel, ObjectiveBar, QuestsPanel } from './guide';
 
 const NAV: { id: PanelId; label: string; icon: string }[] = [
   { id: 'inventory', label: 'Bag & Sell', icon: '🎒' }, { id: 'workshop', label: 'Workshop', icon: '🔨' },
   { id: 'progress', label: 'Quests', icon: '📜' }, { id: 'collection', label: 'Collection', icon: '🦴' },
-  { id: 'trade', label: 'Trade', icon: '🤝' }, { id: 'ranking', label: 'Ranking', icon: '🏆' }, { id: 'settings', label: 'Settings', icon: '⚙️' },
+  { id: 'trade', label: 'Trade', icon: '🤝' }, { id: 'ranking', label: 'Ranking', icon: '🏆' }, { id: 'settings', label: 'Settings', icon: '⚙️' }, { id: 'help', label: 'How to play', icon: '❓' },
 ];
 const HOTBAR: ToolId[] = [0, 1, 2, 3];
 
@@ -33,7 +34,7 @@ export function TopBar() {
         {s.location.scene !== 'museum' && <button type="button" className="btn small" onClick={() => void travel({ scene: 'museum' })}>🏛 Museum</button>}
         {p?.tutorialDone && s.location.scene !== 'worldmap' && <button type="button" className="btn small" onClick={() => void travel({ scene: 'worldmap' })}>🗺 Map</button>}
         {NAV.map((n) => (
-          <button key={n.id} type="button" className="btn small" onClick={() => openPanel(n.id, s.location.city)} disabled={!p?.registered && n.id !== 'settings'}>
+          <button key={n.id} type="button" className="btn small" onClick={() => openPanel(n.id, s.location.city)} disabled={!p?.registered && n.id !== 'settings' && n.id !== 'help'}>
             <span aria-hidden>{n.icon}</span> <span className="nav-label">{n.label}</span>
           </button>
         ))}
@@ -69,12 +70,13 @@ export function Hotbar() {
 
 export function Overlays() {
   const toasts = useGame((s) => s.toasts); const error = useGame((s) => s.error); const dialog = useGame((s) => s.dialog);
-  const panel = useGame((s) => s.panel); const panelCity = useGame((s) => s.panelCity);
+  const panel = useGame((s) => s.panel);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       const st = store.get();
+      if (st.fact && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); document.querySelector<HTMLButtonElement>('.fact-card .btn')?.click(); return; }
       if (st.dialog && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); document.querySelector<HTMLButtonElement>('.dialog .btn')?.click(); return; }
       if (e.key === 'Escape' && st.panel) { openPanel(null); return; }
       const n = Number(e.key);
@@ -94,10 +96,13 @@ export function Overlays() {
           <button type="button" className="btn small ghost" onClick={dismissError}>Dismiss</button>
         </div>
       )}
+      <ObjectiveBar />
       {dialog && <DialogBox />}
+      <FactCard />
       {panel === 'inventory' && <InventoryPanel />}
       {panel === 'workshop' && <WorkshopPanel />}
-      {panel === 'progress' && <ProgressPanel focus={panelCity} />}
+      {panel === 'progress' && <QuestsPanel />}
+      {panel === 'help' && <HowToPanel />}
       {panel === 'collection' && <CollectionPanel />}
       {panel === 'ranking' && <RankingPanel />}
       {panel === 'trade' && <TradePanel />}
