@@ -36,7 +36,7 @@ it('adds the configured testnet when switching reports unknown chain', async () 
   let chain = '0x1';
   const rpc = inject({
     eth_chainId: () => chain,
-    wallet_switchEthereumChain: () => { throw { code: 4902 }; },
+    wallet_switchEthereumChain: () => { throw { code: -32603, data: { originalError: { code: 4902 } } }; },
     wallet_addEthereumChain: () => { chain = '0x6545'; },
   });
   await expect(createChainAdapter(config).connect()).resolves.toEqual({ account: address, chainId: 25925 });

@@ -64,7 +64,8 @@ export async function authorizeWallet(wallet: Eip1193Provider, { chainId, rpcUrl
     const network = { chainId: toQuantity(chainId) };
     const change = () => wallet.request({ method: 'wallet_switchEthereumChain', params: [network] });
     try { await change(); } catch (e) {
-      if ((e as { code?: number }).code !== 4902) throw e;
+      const error = e as { code?: number; data?: { originalError?: { code?: number } } };
+      if (error?.code !== 4902 && error?.data?.originalError?.code !== 4902) throw e;
       const test = chainId === 25925;
       await wallet.request({ method: 'wallet_addEthereumChain', params: [{
         ...network, chainName: test ? 'KUB Testnet' : 'KUB Mainnet',

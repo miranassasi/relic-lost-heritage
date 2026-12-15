@@ -1,6 +1,7 @@
 import type { Eip1193Provider } from 'ethers';
 
 export type WalletKind = 'kub' | 'metamask';
+export const METAMASK_UNAVAILABLE = 'MetaMask is unavailable in this browser. Unlock the extension or open the game inside MetaMask Mobile.';
 export type WalletProvider = Eip1193Provider & {
   isMetaMask?: boolean;
   on?: (event: string, listener: () => void) => void;
@@ -27,7 +28,7 @@ function discover(rdns: string): Promise<WalletProvider | undefined> {
     }
     function announce(event: Event) {
       const { info, provider } = (event as CustomEvent).detail ?? {};
-      if (info?.rdns === rdns && provider?.request) finish(provider);
+      if ((info?.rdns === rdns || (rdns === 'io.metamask' && info?.rdns === 'io.metamask.flask')) && provider?.request) finish(provider);
     }
     const timeout = setTimeout(() => finish(), 400);
     window.addEventListener('eip6963:announceProvider', announce);
@@ -40,9 +41,10 @@ export async function selectWallet(kind: WalletKind, interactive: boolean) {
   const injected = await discover(kind === 'kub' ? 'com.kubwallet' : 'io.metamask');
   if (injected) return { provider: injected, requestAccess: interactive };
   if (kind === 'metamask') {
-    const provider = (window as Window & { ethereum?: WalletProvider }).ethereum;
-    if (provider?.isMetaMask) return { provider, requestAccess: interactive };
-    throw new Error('Install or unlock MetaMask to continue.');
+    const injected = (window as Window & { ethereum?: WalletProvider & { providers?: WalletProvider[] } }).ethereum;
+    const provider = injected?.providers?.find(candidate => candidate.isMetaMask) ?? injected;
+    if (provider?.isMetaMask && typeof provider.request === 'function') return { provider, requestAccess: interactive };
+    throw new Error(METAMASK_UNAVAILABLE);
   }
   const projectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID?.trim();
   if (!projectId) throw new Error('QR connection needs VITE_WALLETCONNECT_PROJECT_ID.');
