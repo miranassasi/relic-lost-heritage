@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RELIC deployment</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+  section { border: 1px solid #bbb; border-radius: .5rem; margin: 1rem 0; padding: 1rem; }
+  h2 { margin-top: 0; }
+  button { font: inherit; margin-right: .5rem; }
+  output, pre { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<h1>Deploy RelicGame</h1>
+<p>Solidity target Istanbul · Legacy transaction Type 0</p>
+<p id="artifact"></p>
+<button id="connect">Connect MetaMask</button>
+<button id="refresh">Refresh read-only quotes</button>
+<p id="wallet" role="status">Wallet disconnected</p>
+<section>
+  <h2>KUB Testnet (25925)</h2>
+  <output id="testnet">Checking RPC…</output>
+  <p>Switch MetaMask to KUB Testnet, refresh the quote, then review the transaction in MetaMask.</p>
+  <button id="review" disabled>Review Testnet deployment in MetaMask</button>
+</section>
+<section>
+  <h2>KUB Mainnet (96)</h2>
+  <output id="mainnet">Checking RPC…</output>
+  <button id="mainnet-review" hidden disabled>Review Mainnet deployment in MetaMask</button>
+</section>
+<p id="status" role="status"></p>
+<script type="module" src="/app.mjs"></script>
+</html>

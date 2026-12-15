@@ -9,8 +9,8 @@ export default defineConfig({
     version: "0.8.39",
     path: fileURLToPath(import.meta.resolve("solc/soljson.js")),
     settings: {
-      // KUB's deployment guide targets Paris to avoid Shanghai's PUSH0.
-      evmVersion: "paris",
+      // The AI Arcade kit targets Istanbul for KUB Mainnet compatibility.
+      evmVersion: "istanbul",
       optimizer: { enabled: true, runs: 200 },
     },
   },
@@ -18,7 +18,7 @@ export default defineConfig({
     default: {
       type: "edr-simulated",
       chainId: 31337,
-      hardfork: "merge",
+      hardfork: "istanbul",
     },
     kubTestnet: {
       type: "http",

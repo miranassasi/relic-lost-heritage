@@ -14,7 +14,7 @@ npm run typecheck
 npm test
 ```
 
-Hardhat 3.25.0 loads the pinned solc-js 0.8.39 from this package. The [KUB deployment guide](https://docs.kubchain.com/quickstart/deploy-smart-contracts-on-kub) specifies Paris bytecode and legacy transactions. We chose optimizer runs of 200. The smoke test uses Hardhat's in-memory Merge network (31337), reads the node's gas price and checks both deployment and storage writes with type 0 transactions. No wallet or environment file is needed.
+Hardhat 3.25.0 loads the pinned solc-js 0.8.39. The [AI Arcade Builder Hub](https://builder-hub-three.vercel.app/llms-full.txt) specifies Istanbul bytecode and legacy transactions. The compiler uses optimization with 200 runs. The smoke test runs on the in-memory Istanbul network (31337) and verifies deployment and a storage write with legacy transactions.
 
 ## KUB L1 network checks
 
@@ -26,6 +26,28 @@ The [KUB network guide](https://docs.kubchain.com/about-kub/connect-to-kub) list
 | kubMainnet | 96 (0x60) | https://rpc.kubchain.io | https://kubscan.com |
 
 On 2026-12-15 the mainnet RPC returned 96. The testnet default failed DNS resolution on Machine B. The read-only check reported that failure and confirmed 25925 through the previous KUB endpoint, `https://rpc-testnet.bitkubchain.io`. Deployment never switches endpoints automatically. If the default still fails, an approved testnet RPC can be set explicitly with `KUB_RPC_URL` and `KUB_CHAIN_ID=25925`.
+
+## MetaMask deployment on localhost
+
+From the repository root, run:
+
+```sh
+npm --prefix contracts run compile
+npm --prefix contracts run export:abi
+node contracts/tools/metamask/server.mjs
+```
+
+Open `http://127.0.0.1:4174/` in your MetaMask browser. Connect to display the same account's balance and current gas estimate on both KUB networks. Testnet deployment review is enabled while MetaMask is on chain 25925 and the account can cover the displayed fee cap. After team approval, select **Review Testnet deployment in MetaMask**. Review the network and fee in MetaMask before confirming. The page displays the transaction hash. Use KUB Scan to check the receipt and record the contract address. The Mainnet panel runs read-only checks.
+
+Copy `contracts/tools/metamask/testnet.env.example` to `.env.testnet.local` and `contracts/tools/metamask/mainnet.env.example` to `.env.mainnet.local`. Set each address from its confirmed receipt. Use `npm run dev -- --mode testnet` or `npm run build -- --mode mainnet` to select the matching file. Vite also loads general `.env.local` settings, so keep network-specific overrides in the mode files. For WalletConnect mobile pairing, set the Mainnet template's Reown Project ID and allow the frontend origin in Reown. The Builder Hub asks teams to create their own project.
+
+## Mainnet review and submission
+
+After verifying the Testnet receipt and a live login, registration, tutorial, mining, and refresh, check the Mainnet balance and gas quote for the selected account. After explicit approval for Mainnet, stop the read-only utility and restart it with `node contracts/tools/metamask/server.mjs --enable-mainnet-review`. Open the same loopback URL, select Mainnet chain 96 in MetaMask, review the current gas estimate, and confirm the legacy deployment in MetaMask. Verify the deployment receipt and compare the deployed bytecode with the Istanbul build before setting the frontend address.
+
+For Vercel, import the GitHub repository, select the Vite preset and repository root, use `npm run build` as the build command and `dist` as the output directory. Use the [Mainnet template](tools/metamask/mainnet.env.example) for Production values. Fill `VITE_RELIC_CONTRACT_ADDRESS` from the verified Mainnet receipt. Add the production origin to Reown if using QR/mobile pairing. A preview of `feature/blockchain` can use these settings before approving PR #4. Set the final production deployment from the reviewed branch and verify the deployed URL with a real wallet.
+
+Record the Mainnet contract address and a confirmed gameplay transaction from the production frontend, such as registration or excavation. Submit those links with the playable URL, source repository, demo video, and KUB Developer Center project link. Include the game pitch, screenshots and AI tools used. The in-game item balances and escrow trades are maintained by RelicGame.
 
 ## Deployment guards
 
