@@ -47,34 +47,40 @@ export function FactCard() {
 }
 
 const STEPS = [
-  { icon: '🚶', title: 'Explore', text: 'Walk with WASD or arrow keys. Walk up to a glowing spot and press E — or just click it.', th: 'เดินด้วย WASD/ลูกศร เดินไปที่จุดเรืองแสงแล้วกด E หรือคลิก' },
-  { icon: '⛏️', title: 'Dig', text: 'Open a fenced dig site. Each tile shows the tool it needs. Pick that tool (keys 1–4) and click until the tile breaks — you get one find per tile.', th: 'แต่ละช่องบอกเครื่องมือที่ต้องใช้ เลือกให้ตรง (ปุ่ม 1–4) แล้วคลิกจนแตก ได้ของ 1 ชิ้นต่อช่อง' },
-  { icon: '🔨', title: 'Upgrade', text: 'Higher tier = more damage per hit and opens harder tiles. Sell spare finds for coins, then upgrade at the Workshop.', th: 'Tier สูงขึ้น = ขุดแรงขึ้นและขุดช่องที่ยากได้ ขายของได้เหรียญ แล้วไปอัปเกรดที่ Workshop' },
-  { icon: '🏛️', title: 'Restore', text: 'Each city has 4 goals. Finish 3, then Restore the city to unlock the next one. Restore all 3 to bring the museum back to life!', th: 'แต่ละเมืองมี 4 เป้าหมาย ทำ 3 ข้อแล้วกด Restore เพื่อปลดล็อกเมืองถัดไป ครบ 3 เมือง = จบเรื่อง' },
+  { icon: '🚶', title: 'Walk', text: <>Move with <kbd>WASD</kbd> or arrow keys. At a glowing spot, press <kbd>E</kbd> or click it.</> },
+  { icon: '⛏️', title: 'Dig', text: <>Each tile shows a tool. Use <b>that tool</b> and click until the tile breaks.</> },
+  { icon: '🔨', title: 'Upgrade', text: <>Sell finds for coins. Upgrade tools at the <b>Workshop</b>.</> },
+  { icon: '🏛️', title: 'Restore', text: <>Finish <b>3 of 4</b> city goals, then press <b>Restore</b>.</> },
 ];
+
+const TOOL_USE: Record<number, string> = { 0: 'Rock', 1: 'Deep rock', 2: 'Soil', 3: 'Fossil bed' };
 
 export function HowToPanel() {
   return (
-    <Modal title="❓ How to play RELIC" wide>
-      <p className="howto-intro">You are an explorer helping a forgotten museum. Dig up finds, upgrade your tools and restore three excavation sites. <span lang="th">คุณคือนักสำรวจที่ช่วยฟื้นฟูพิพิธภัณฑ์ที่ถูกลืม</span></p>
+    <Modal title="How to play" wide>
+      <p className="howto-goal">Dig up finds, upgrade your tools, and restore <b>3 cities</b>.</p>
       <ol className="howto-steps">
         {STEPS.map((s, i) => (
           <li key={s.title}>
             <span className="howto-num">{i + 1}</span>
-            <span className="howto-icon">{s.icon}</span>
-            <div><b>{s.title}</b><p>{s.text}</p><p className="muted" lang="th">{s.th}</p></div>
+            <span className="howto-icon" aria-hidden="true">{s.icon}</span>
+            <div><b className="howto-title">{s.title}</b><p>{s.text}</p></div>
           </li>
         ))}
       </ol>
-      <h3>Tools</h3>
+      <h3 className="howto-h">Match the tool to the tile</h3>
       <div className="howto-tools">
-        {[2, 0, 3, 1].map((t) => (
-          <div key={t}><ToolIcon tool={t} tier={1} size={48} /><b>{t + 1} · {TOOL_NAMES[t]}</b>
-            <small>{({ 2: 'Soil', 0: 'Rock', 3: 'Fossil beds', 1: 'Deep rock & crystal' } as Record<number, string>)[t]}</small></div>
+        {[0, 1, 2, 3].map((t) => (
+          <div key={t}>
+            <ToolIcon tool={t} tier={1} size={44} />
+            <b>{TOOL_NAMES[t]}</b>
+            <span className="howto-arrow">→ {TOOL_USE[t]}</span>
+            <kbd>{t + 1}</kbd>
+          </div>
         ))}
       </div>
-      <p className="muted">Tip: the <b>👉 Next step</b> box at the top-left always tells you what to do. Every find you dig up for the first time may teach you a real-world fact 📖.</p>
-      <button type="button" className="btn" onClick={() => { help.mark({ howTo: true }); openPanel(null); }}>Start exploring ▸</button>
+      <p className="howto-tip">Not sure what to do? Follow the <b>👉 Next step</b> box in the top-left corner.</p>
+      <button type="button" className="btn howto-start" onClick={() => { help.mark({ howTo: true }); openPanel(null); }}>Start exploring ▸</button>
     </Modal>
   );
 }
