@@ -151,67 +151,101 @@ const parseOfferId = (raw: string) => raw.trim().replace(new RegExp(`^${SHARE}`,
 export function TradePanel() {
   const s = S.useGame((x) => x); const p = s.snapshot; const pending = s.pending;
   const tradeable = ITEMS.filter((i) => !QUEST_ITEMS.has(i.id));
-  const [give, setGive] = useState(tradeable[1]!.id); const [giveQty, setGiveQty] = useState(1);
-  const [want, setWant] = useState(tradeable[3]!.id); const [wantQty, setWantQty] = useState(1);
+  const have = (id: number) => p?.inventory[id] ?? 0;
+  const owned = tradeable.filter((i) => have(i.id) > 0);
+  const [give, setGive] = useState(0); const [giveQty, setGiveQty] = useState(1);
+  const [want, setWant] = useState(0); const [wantQty, setWantQty] = useState(1);
   const [created, setCreated] = useState<string | null>(null);
   const [lookupId, setLookupId] = useState(''); const [offer, setOffer] = useState<TradeOffer | null>(null); const [lookErr, setLookErr] = useState('');
   const [, force] = useState(0);
   const local = s.mode === 'local';
   const list = S.listLocalTrades();
-  useEffect(() => { setOffer(null); }, [s.profile, s.account]);
+  useEffect(() => { setOffer(null); setCreated(null); }, [s.profile, s.account]);
   if (!p) return null;
-  const lookup = async () => {
+  // Keep selections valid: give only what you own, want something different.
+  const giveId = owned.some((i) => i.id === give) ? give : (owned[0]?.id ?? 0);
+  const wantId = want && want !== giveId ? want : (tradeable.find((i) => i.id !== giveId)?.id ?? 0);
+  const otherProfile = s.profile === 'A' ? 'B' : 'A';
+  const lookup = async (raw = lookupId) => {
     setLookErr(''); setOffer(null);
-    try { setOffer(await S.getTrade(parseOfferId(lookupId))); } catch (e) { setLookErr(e instanceof Error ? e.message : String(e)); }
+    try { setOffer(await S.getTrade(parseOfferId(raw))); } catch (e) { setLookErr(e instanceof Error ? e.message : String(e)); }
   };
   const me = s.account;
+  const createBlock = !p.tutorialDone ? 'Finish the museum tutorial first (dig the sparkling soil in the garden).'
+    : owned.length === 0 ? 'You have nothing to trade yet. Dig a few tiles in a city first.'
+    : giveQty < 1 || wantQty < 1 ? 'Quantities must be at least 1.'
+    : giveQty > have(giveId) ? `You only have ${have(giveId)} × ${itemName(giveId)}.`
+    : null;
+  const acceptBlock = (o: TradeOffer) => !p.tutorialDone ? 'Finish the museum tutorial first.'
+    : have(o.wantItem) < o.wantQty ? `You need ${o.wantQty} × ${itemIcon(o.wantItem)} ${itemName(o.wantItem)} to accept (you have ${have(o.wantItem)}).`
+    : null;
+  const switchTo = async (profile: 'A' | 'B') => {
+    await S.switchProfile(profile);
+    const np = S.store.get().snapshot;
+    if (np?.registered && np.tutorialDone) S.openPanel('trade');
+    else S.toast(`Explorer ${profile} is new: meet the curator and finish the garden tutorial, dig a few tiles, then open Trade.`, 'info');
+  };
   return (
-    <Modal title="🤝 Explorer Trading (escrow)" wide>
+    <Modal title="🤝 Trade" wide>
       {local
-        ? <p className="banner-local">LOCAL SIMULATION — offers are stored in this browser. Create an offer as Explorer A, then switch to Explorer B in Settings to accept it. No blockchain involved.</p>
-        : <p className="banner-chain">KUB Chain: items are escrowed by the contract. Share the offer ID with the second wallet.</p>}
+        ? <p className="banner-local">LOCAL DEMO: two explorers share this device. You are <b>Explorer {s.profile}</b>.{' '}
+            <button type="button" className="btn small ghost" disabled={!!pending} onClick={() => void switchTo(otherProfile)}>Switch to Explorer {otherProfile}</button></p>
+        : <p className="banner-chain">KUB Chain: items are held by the contract until the trade finishes. Share the offer code with the other wallet.</p>}
+      <ol className="trade-steps">
+        <li><b>Offer:</b> pick what you give and what you want. Your items are locked until the trade ends.</li>
+        <li><b>Share</b> the offer code with the other explorer{local ? ' (or switch explorer above)' : ''}.</li>
+        <li><b>Accept:</b> they need the items you asked for. Both sides swap at once. You can cancel any time before that.</li>
+      </ol>
+      {s.error && <p className="warn-text" role="alert">⚠ {s.error.message} <button type="button" className="btn small ghost" onClick={S.dismissError}>OK</button></p>}
       <div className="trade-cols">
         <section>
-          <h3>Create offer</h3>
-          <label>Give <select value={give} onChange={(e) => setGive(Number(e.target.value))}>{tradeable.map((i) => <option key={i.id} value={i.id}>{itemIcon(i.id)} {itemName(i.id)} (have {p.inventory[i.id] ?? 0})</option>)}</select></label>
-          <label>Qty <input type="number" min={1} value={giveQty} onChange={(e) => setGiveQty(Number(e.target.value))} /></label>
-          <label>Want <select value={want} onChange={(e) => setWant(Number(e.target.value))}>{tradeable.map((i) => <option key={i.id} value={i.id}>{itemIcon(i.id)} {itemName(i.id)}</option>)}</select></label>
-          <label>Qty <input type="number" min={1} value={wantQty} onChange={(e) => setWantQty(Number(e.target.value))} /></label>
-          <button type="button" className="btn" disabled={!!pending || give === want} onClick={async () => { const id = await S.createTrade(give, Math.floor(giveQty), want, Math.floor(wantQty)); if (id) { setCreated(id); force((n) => n + 1); } }}>
-            Escrow & create offer
+          <h3>1 · Make an offer</h3>
+          <label>You give <select value={giveId} disabled={!owned.length} onChange={(e) => setGive(Number(e.target.value))}>
+            {owned.length ? owned.map((i) => <option key={i.id} value={i.id}>{itemIcon(i.id)} {itemName(i.id)} (you have {have(i.id)})</option>) : <option value={0}>Nothing to trade yet</option>}
+          </select></label>
+          <label>How many <input type="number" min={1} max={Math.max(1, have(giveId))} value={giveQty} onChange={(e) => setGiveQty(Math.floor(Number(e.target.value)))} /></label>
+          <label>You want <select value={wantId} onChange={(e) => setWant(Number(e.target.value))}>{tradeable.filter((i) => i.id !== giveId).map((i) => <option key={i.id} value={i.id}>{itemIcon(i.id)} {itemName(i.id)}</option>)}</select></label>
+          <label>How many <input type="number" min={1} value={wantQty} onChange={(e) => setWantQty(Math.floor(Number(e.target.value)))} /></label>
+          {createBlock && <p className="muted">{createBlock}</p>}
+          <button type="button" className="btn" disabled={!!pending || !!createBlock} onClick={async () => { const id = await S.createTrade(giveId, giveQty, wantId, wantQty); if (id) { setCreated(id); force((n) => n + 1); } }}>
+            Lock items & create offer
           </button>
-          {give === want && <p className="muted">Pick two different items.</p>}
           {created && (
-            <p className="share">Offer #{created} created. Share code: <code>{SHARE}{created}</code>{' '}
-              <button type="button" className="btn small ghost" onClick={() => void navigator.clipboard?.writeText(`${SHARE}${created}`).then(() => S.toast('Share code copied', 'good'))}>Copy</button></p>
+            <div className="share">✅ Offer created. Code: <code>{SHARE}{created}</code>{' '}
+              <button type="button" className="btn small ghost" onClick={() => void navigator.clipboard?.writeText(`${SHARE}${created}`).then(() => S.toast('Code copied', 'good'))}>Copy</button>
+              {local && <p>Next: <button type="button" className="btn small" disabled={!!pending} onClick={() => void switchTo(otherProfile)}>Switch to Explorer {otherProfile} to accept ▸</button></p>}
+            </div>
           )}
         </section>
         <section>
-          <h3>Accept or cancel by offer ID</h3>
-          <label>Offer ID or share code <input value={lookupId} onChange={(e) => setLookupId(e.target.value)} placeholder={`e.g. ${SHARE}1`} /></label>
+          <h3>2 · Accept an offer</h3>
+          <label>Offer code <input value={lookupId} onChange={(e) => setLookupId(e.target.value)} placeholder={`e.g. ${SHARE}1`} /></label>
           <button type="button" className="btn small" onClick={() => void lookup()} disabled={!lookupId.trim()}>Look up</button>
           {lookErr && <p className="warn-text">{lookErr}</p>}
-          {offer && (
+          {offer && (() => { const mine = offer.maker.toLowerCase() === me?.toLowerCase(); const why = acceptBlock(offer); return (
             <div className="offer-card">
-              <div>#{offer.id} by {offer.maker} — <b>{offer.status}</b></div>
-              <div>Gives {offer.giveQty} × {itemIcon(offer.giveItem)} {itemName(offer.giveItem)} for {offer.wantQty} × {itemIcon(offer.wantItem)} {itemName(offer.wantItem)}</div>
-              {offer.status === 'open' && offer.maker.toLowerCase() !== me?.toLowerCase() && <button type="button" className="btn" disabled={!!pending} onClick={async () => { if (await S.acceptTrade(offer.id)) void lookup(); }}>Accept</button>}
-              {offer.status === 'open' && offer.maker.toLowerCase() === me?.toLowerCase() && <button type="button" className="btn ghost" disabled={!!pending} onClick={async () => { if (await S.cancelTrade(offer.id)) void lookup(); }}>Cancel (return escrow)</button>}
+              <div>Offer #{offer.id} · <b>{offer.status}</b>{mine && ' · your offer'}</div>
+              <div>You get <b>{offer.giveQty} × {itemIcon(offer.giveItem)} {itemName(offer.giveItem)}</b>, you give <b>{offer.wantQty} × {itemIcon(offer.wantItem)} {itemName(offer.wantItem)}</b></div>
+              {offer.status === 'open' && !mine && <>{why && <p className="muted">{why}</p>}<button type="button" className="btn" disabled={!!pending || !!why} onClick={async () => { if (await S.acceptTrade(offer.id)) void lookup(); }}>Accept trade</button></>}
+              {offer.status === 'open' && mine && <button type="button" className="btn ghost" disabled={!!pending} onClick={async () => { if (await S.cancelTrade(offer.id)) void lookup(); }}>Cancel (get items back)</button>}
             </div>
-          )}
+          ); })()}
         </section>
       </div>
       {local && list && list.length > 0 && (
         <>
-          <h3>Local offer book</h3>
+          <h3>Offers on this device</h3>
           <table className="rank-table">
-            <thead><tr><th>#</th><th>Maker</th><th>Gives</th><th>Wants</th><th>Status</th><th /></tr></thead>
-            <tbody>{list.slice(0, 8).map((o) => (
-              <tr key={o.id}><td>{o.id}</td><td>Explorer {o.makerProfile}</td><td>{o.giveQty} {itemIcon(o.giveItem)}</td><td>{o.wantQty} {itemIcon(o.wantItem)}</td><td>{o.status}</td>
+            <thead><tr><th>Code</th><th>From</th><th>Gives</th><th>Wants</th><th>Status</th><th /></tr></thead>
+            <tbody>{list.slice(0, 8).map((o) => {
+              const why = o.status === 'open' && o.makerProfile !== s.profile ? (!p.tutorialDone ? 'Finish the tutorial first' : have(o.wantItem) < o.wantQty ? `Need ${o.wantQty} ${itemIcon(o.wantItem)} (have ${have(o.wantItem)})` : null) : null;
+              return (
+              <tr key={o.id}><td>{SHARE}{o.id}</td><td>Explorer {o.makerProfile}</td><td>{o.giveQty} {itemIcon(o.giveItem)} {itemName(o.giveItem)}</td><td>{o.wantQty} {itemIcon(o.wantItem)} {itemName(o.wantItem)}</td><td>{o.status}</td>
                 <td>{o.status === 'open' && (o.makerProfile === s.profile
                   ? <button type="button" className="btn small ghost" disabled={!!pending} onClick={async () => { await S.cancelTrade(o.id); force((n) => n + 1); }}>Cancel</button>
+                  : why ? <small className="muted">{why}</small>
                   : <button type="button" className="btn small" disabled={!!pending} onClick={async () => { await S.acceptTrade(o.id); force((n) => n + 1); }}>Accept</button>)}</td></tr>
-            ))}</tbody>
+            ); })}</tbody>
           </table>
         </>
       )}
