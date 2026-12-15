@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { Hotbar, Overlays, TopBar } from './components/Hud';
 import { PhaserGame } from './game/PhaserGame';
-import { init } from './state/store';
+import { restoreWallet, useGame } from './state/store';
+import { WalletGateway } from './components/WalletGateway';
 
 export function App() {
-  useEffect(() => { void init(); }, []);
+  const ready = useGame(s => s.session === 'ready');
+  useEffect(() => { void restoreWallet(); }, []);
+  if (!ready) return <WalletGateway />;
   return (
     <div className="app">
       <TopBar />

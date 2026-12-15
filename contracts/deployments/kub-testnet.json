@@ -1,0 +1,16 @@
+{
+  "network": "KUB Testnet",
+  "chainId": 25925,
+  "contract": "RelicGame",
+  "evmVersion": "istanbul",
+  "contractAddress": "0x1e28f78ed55f9450a456af40860fc942a2046ddd",
+  "transactionHash": "0xa90ee54ac6270f0b15b441537046f627d7cebbecdc0789b8ed4712d2d39f1a08",
+  "blockNumber": 37448533,
+  "transactionType": 0,
+  "gasUsed": 2394343,
+  "gasPriceWei": "30000000000",
+  "feeWei": "71830290000000000",
+  "runtimeBytecodeBytes": 10734,
+  "transactionExplorerUrl": "https://testnet.kubscan.com/tx/0xa90ee54ac6270f0b15b441537046f627d7cebbecdc0789b8ed4712d2d39f1a08",
+  "contractExplorerUrl": "https://testnet.kubscan.com/address/0x1e28f78ed55f9450a456af40860fc942a2046ddd"
+}

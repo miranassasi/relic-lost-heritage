@@ -3,8 +3,8 @@ import type { ToolId, TradeOffer } from '../shared/protocol';
 import { ITEMS, MUSEUM_EXHIBITS, QUEST_ITEMS, RANKS, TOOL_NAMES, item, rankFor } from '../state/config';
 import { totalDiscovered, upgradeCost } from '../state/rules';
 import { itemIcon, itemName } from '../state/labels';
-import { chainUnavailableReason } from '../state/chainLoader';
 import { PROFILES } from '../state/localAdapter';
+import { alternateNetwork } from '../state/chainLoader';
 import * as S from '../state/store';
 import { ItemChip, Modal, ToolIcon } from './common';
 import { ENDING_TITLE } from '../game/scenes/EndingScene';
@@ -223,15 +223,15 @@ export function TradePanel() {
 export function SettingsPanel() {
   const s = S.useGame((x) => x);
   const [confirmText, setConfirmText] = useState('');
-  const chainWhy = chainUnavailableReason();
   return (
     <Modal title="⚙️ Settings & Mode">
       <h3>Mode</h3>
       <div className="mode-pick">
         <button type="button" className={`btn${s.mode === 'local' ? ' active' : ' ghost'}`} onClick={() => void S.setMode('local')}>LOCAL DEMO</button>
-        <button type="button" className={`btn${s.mode === 'chain' ? ' active' : ' ghost'}`} disabled={!!chainWhy} onClick={() => void S.setMode('chain')}>KUB Chain wallet</button>
+        <button type="button" className={`btn${s.mode === 'chain' ? ' active' : ' ghost'}`} disabled={!!s.pending} onClick={S.logout}>{s.mode === 'chain' ? 'Log out' : 'Wallet login'}</button>
+        {!s.pending && !s.queue?.tiles.length && alternateNetwork.url && <a className="btn ghost" href={alternateNetwork.url}>{alternateNetwork.label}</a>}
       </div>
-      <p className="muted">{chainWhy ? `KUB mode unavailable: ${chainWhy}` : 'KUB mode uses your browser wallet. Local and chain progress are completely separate.'}</p>
+      <p className="muted">Local demo and wallet progress use separate saves.</p>
       {s.mode === 'local' && (
         <>
           <h3>Local explorer profile</h3>
