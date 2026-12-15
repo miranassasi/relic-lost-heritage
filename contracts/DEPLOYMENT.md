@@ -41,6 +41,12 @@ Open `http://127.0.0.1:4174/` in your MetaMask browser. Connect to display the s
 
 Copy `contracts/tools/metamask/testnet.env.example` to `.env.testnet.local` and `contracts/tools/metamask/mainnet.env.example` to `.env.mainnet.local`. Set each address from its confirmed receipt. Use `npm run dev -- --mode testnet` or `npm run build -- --mode mainnet` to select the matching file. Vite also loads general `.env.local` settings, so keep network-specific overrides in the mode files. For WalletConnect mobile pairing, set the Mainnet template's Reown Project ID and allow the frontend origin in Reown. The Builder Hub asks teams to create their own project.
 
+## Testnet demo
+
+The verified Testnet contract is recorded in [kub-testnet.json](deployments/kub-testnet.json). Use the [Testnet environment template](tools/metamask/testnet.env.example) and select **Play Testnet Demo (MetaMask)** on the Testnet build. Two wallets need tKUB, a completed tutorial and tradeable items to complete an escrow trade.
+
+When hosting both builds together, build the Testnet copy with `npm run build -- --mode testnet --base /testnet/` and deploy it under `/testnet/`. Set `VITE_RELIC_TESTNET_DEMO_URL=/testnet/` for the Mainnet build to show the link on its gateway.
+
 ## Mainnet review and submission
 
 After verifying the Testnet receipt and a live login, registration, tutorial, mining, and refresh, check the Mainnet balance and gas quote for the selected account. After explicit approval for Mainnet, stop the read-only utility and restart it with `node contracts/tools/metamask/server.mjs --enable-mainnet-review`. Open the same loopback URL, select Mainnet chain 96 in MetaMask, review the current gas estimate, and confirm the legacy deployment in MetaMask. Verify the deployment receipt and compare the deployed bytecode with the Istanbul build before setting the frontend address.

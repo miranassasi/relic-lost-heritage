@@ -18,6 +18,8 @@ function networkName(id?: number) {
 
 export function WalletGateway() {
   const { session, loading, account, targetChainId, connectedChainId, error, pending } = useGame(s => s);
+  const testnet = import.meta.env.VITE_KUB_CHAIN_ID === '25925';
+  const testnetDemoUrl = import.meta.env.VITE_RELIC_TESTNET_DEMO_URL;
   const busy = (session !== 'disconnected' && loading) || !!pending;
   return (
     <main className="modal-backdrop">
@@ -25,16 +27,17 @@ export function WalletGateway() {
         <header className="modal-head"><h2 id="relic-title">RELIC: The Lost Heritage</h2></header>
         <div className="modal-body">
           <p role="status">{pending ?? statusText[session]}</p>
-          <p className="muted">Target network: {networkName(targetChainId)}</p>
+          <p className="muted">Target network: {networkName(targetChainId ?? (testnet ? 25925 : 96))}</p>
           <p className="muted">Wallet network: {networkName(connectedChainId)}</p>
           {account && <p style={{ overflowWrap: 'anywhere' }}>{account}</p>}
           {error && <p role="alert">{error.message}</p>}
           <div className="mode-pick">
             {session === 'registration-required' && <button className="btn" disabled={busy} onClick={() => void register()}>Register explorer</button>}
-            <button className="btn" disabled={busy} onClick={() => void connectWallet('kub')}>Connect KUB Wallet</button>
-            <button className="btn ghost" disabled={busy} onClick={() => void connectWallet('metamask')}>Connect MetaMask</button>
-            <button className="btn ghost" disabled={!!pending} onClick={() => void setMode('local')}>Play Demo</button>
+            {!testnet && <button className="btn" disabled={busy} onClick={() => void connectWallet('kub')}>Connect KUB Wallet</button>}
+            <button className="btn ghost" disabled={busy} onClick={() => void connectWallet('metamask')}>{testnet ? 'Play Testnet Demo (MetaMask)' : 'Connect MetaMask'}</button>
+            <button className="btn ghost" disabled={!!pending} onClick={() => void setMode('local')}>{testnet ? 'Play Offline' : 'Play Demo'}</button>
             {session !== 'disconnected' && <button className="btn ghost" onClick={logout}>Clear game session</button>}
+            {!testnet && testnetDemoUrl && <a className="btn ghost" href={testnetDemoUrl}>Play on KUB Testnet</a>}
           </div>
         </div>
       </section>

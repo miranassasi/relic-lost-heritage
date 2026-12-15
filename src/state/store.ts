@@ -171,7 +171,7 @@ async function run(label: string, fn: () => Promise<{ snapshot: PlayerSnapshot; 
   }
 }
 
-const WALLET_KEY = 'relic.wallet.v1';
+const WALLET_KEY = import.meta.env.VITE_KUB_CHAIN_ID === '25925' ? 'relic.wallet.testnet.v1' : 'relic.wallet.v1';
 let stopWatching: (() => void) | undefined;
 
 function clearSession() {
