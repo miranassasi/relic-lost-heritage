@@ -52,7 +52,7 @@ export const TOOL_NAMES = ['Pickaxe', 'Drill', 'Shovel', 'Brush'];
 const toMaterials = (m: Record<string, number>) =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [itemId(k), v])) as Record<number, number>;
 
-export const TIERS: TierDef[] = balance.toolTiers.map((t) => ({ ...t, materials: toMaterials(t.materials) }));
+export const TIERS: TierDef[] = balance.toolTiers.map((t) => ({ ...t, materials: toMaterials(t.materials as Record<string, number>) }));
 export const tierDef = (tier: number): TierDef | undefined => TIERS.find((t) => t.tier === tier);
 
 const TILE_IDS = balance.tileTypes as Record<string, TileId>;
