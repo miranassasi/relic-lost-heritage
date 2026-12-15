@@ -36,7 +36,7 @@ export class MuseumScene extends WalkScene {
       skText.setText(p.finished ? '★ Final exhibition open ★' : `Cities restored ${restored}/3`);
     };
     this.watch(refresh); refresh();
-    this.banner('The Forgotten Museum', 'WASD / arrows to walk · E or click to interact');
+    this.banner('The Forgotten Museum', this.sys.game.device.input.touch ? 'Tap the ground to walk · tap a glowing spot to use it' : 'WASD / arrows or click to walk · E or click a glowing spot');
     this.intro();
   }
 

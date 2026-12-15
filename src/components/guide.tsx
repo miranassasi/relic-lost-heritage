@@ -47,7 +47,7 @@ export function FactCard() {
 }
 
 const STEPS = [
-  { icon: '🚶', title: 'Walk', text: <>Move with <kbd>WASD</kbd> or arrow keys. At a glowing spot, press <kbd>E</kbd> or click it.</> },
+  { icon: '🚶', title: 'Walk', text: <>Use <kbd>WASD</kbd>/arrow keys, or tap the ground. Tap a glowing spot (or press <kbd>E</kbd>) to use it.</> },
   { icon: '⛏️', title: 'Dig', text: <>Each tile shows a tool. Use <b>that tool</b> and click until the tile breaks.</> },
   { icon: '🔨', title: 'Upgrade', text: <>Sell finds for coins. Upgrade tools at the <b>Workshop</b>.</> },
   { icon: '🏛️', title: 'Restore', text: <>Finish <b>3 of 4</b> city goals, then press <b>Restore</b>.</> },
