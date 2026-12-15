@@ -1,6 +1,6 @@
 import { CITIES, MUSEUM_EXHIBITS } from '../../state/config';
 import { totalDiscovered } from '../../state/rules';
-import { openPanel, register, showDialog, store, toast, travel } from '../../state/store';
+import { help, openPanel, register, showDialog, store, toast, travel } from '../../state/store';
 import { MUSEUM, px } from '../layout';
 import { C, text } from '../ui';
 import { WalkScene } from './WalkScene';
@@ -36,13 +36,14 @@ export class MuseumScene extends WalkScene {
       skText.setText(p.finished ? '★ Final exhibition open ★' : `Cities restored ${restored}/3`);
     };
     this.watch(refresh); refresh();
-    this.banner('The Forgotten Museum', 'WASD / arrows to walk · E or click to interact');
+    this.banner('The Forgotten Museum', this.sys.game.device.input.touch ? 'Tap the ground to walk · tap a glowing spot to use it' : 'WASD / arrows or click to walk · E or click a glowing spot');
     this.intro();
   }
 
   private intro() {
     const s = store.get();
     if (!s.snapshot || s.dialog) return;
+    if (!help.get().howTo) openPanel('help');
     if (!s.snapshot.registered) {
       showDialog({
         speaker: 'Curator Malee',

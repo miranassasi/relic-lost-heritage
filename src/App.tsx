@@ -14,6 +14,7 @@ export function App() {
       <main className="stage">
         <PhaserGame />
         <Overlays />
+        <div className="rotate-tip" aria-hidden>↻ Turn your phone sideways for a bigger view</div>
       </main>
       <Hotbar />
     </div>

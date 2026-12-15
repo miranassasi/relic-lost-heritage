@@ -2,15 +2,23 @@
 import Phaser from 'phaser';
 import { inputBlocked, store } from '../../state/store';
 import { H, W, px, type Rect } from '../layout';
-import { C, FONT, ensurePlayerTexture, text } from '../ui';
+import { C, EXPLORER, FONT, idleFrame, text, type Facing } from '../ui';
 
 export interface Hotspot { id: string; label: string; rect: Rect; action: () => void; hint?: () => string | null }
 
 const SPEED = 280;
 const REACH = 90;
+/** Camera tracking: zoomed follow with smoothing and a look-ahead in the walking direction. */
+const ZOOM = 1.7;
+const FOLLOW_LERP = 0.035; // lower = slower, floatier follow
+const LOOK_AHEAD = { x: 110, y: 70 };
+const LOOK_LERP = 0.015;
+
+interface Pinned { obj: Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.ScrollFactor; x: number; y: number }
 
 export abstract class WalkScene extends Phaser.Scene {
-  protected player!: Phaser.GameObjects.Image;
+  protected player!: Phaser.GameObjects.Sprite;
+  private facing: Facing = 'up';
   protected hotspots: Hotspot[] = [];
   private walk: Rect[] = [];
   private block: Rect[] = [];
@@ -20,18 +28,70 @@ export abstract class WalkScene extends Phaser.Scene {
   private hovered: Hotspot | null = null;
   private near: Hotspot | null = null;
   private unsubs: (() => void)[] = [];
+  private pinned: Pinned[] = [];
+  private tracking = false;
+  /** Tap/click-to-walk destination (touch play). */
+  private target: { x: number; y: number } | null = null;
+  private touch = false;
 
   protected setupWorld(bgKey: string, spawn: readonly [number, number], walk: Rect[], block: Rect[]) {
     this.add.image(0, 0, bgKey).setOrigin(0).setDisplaySize(W, H);
-    this.walk = walk; this.block = block; this.hotspots = [];
+    this.walk = walk; this.block = block; this.hotspots = []; this.pinned = []; this.tracking = false;
     this.highlight = this.add.graphics().setDepth(5);
-    ensurePlayerTexture(this);
-    this.player = this.add.image(spawn[0] * W, spawn[1] * H, 'player').setScale(1.7).setOrigin(0.5, 1).setDepth(10);
+    this.facing = 'up';
+    this.player = this.add.sprite(spawn[0] * W, spawn[1] * H, 'explorer', idleFrame('up'))
+      .setScale(EXPLORER.scale).setOrigin(0.5, 1 - EXPLORER.baselinePad / EXPLORER.frameH).setDepth(10);
     this.prompt = text(this, 0, 0, '', 20, C.cream, { backgroundColor: '#2b1d12cc', padding: { x: 8, y: 4 } }).setOrigin(0.5, 1).setDepth(30).setVisible(false);
+    this.target = null;
+    this.touch = this.sys.game.device.input.touch;
+    // Tap or click on open ground to walk there; taps on hotspots are handled by their zones.
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.length || inputBlocked() || !this.canTrack()) return;
+      this.target = { x: p.worldX, y: p.worldY };
+    });
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', e: 'E' }, false) as typeof this.keys;
     this.keys.e.on('down', () => { if (!inputBlocked() && this.near) this.near.action(); });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.unsubs.forEach((u) => u()); this.unsubs = []; kb.removeAllKeys(false); });
+    // Establishing shot of the whole map, then glide in and start tracking the explorer.
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, W, H).setZoom(1).centerOn(W / 2, H / 2).setRoundPixels(false);
+    this.time.delayedCall(700, () => this.startTracking(2400));
+  }
+
+  /** Smoothly zoom in and follow the explorer. */
+  protected startTracking(ms = 500) {
+    if (!this.canTrack()) return;
+    const cam = this.cameras.main;
+    cam.startFollow(this.player, false, FOLLOW_LERP, FOLLOW_LERP);
+    cam.zoomTo(ZOOM, ms, 'Sine.easeInOut');
+    this.tracking = true;
+  }
+
+  /** Subclasses veto tracking while a full-screen overlay is open. */
+  protected canTrack() { return true; }
+
+  /** Full-map view for overlays (e.g. the excavation board): instant so pointer hits stay exact. */
+  protected stopTracking() {
+    const cam = this.cameras.main;
+    this.tracking = false;
+    cam.stopFollow(); cam.zoomEffect.reset(); cam.setZoom(1).setScroll(0, 0); cam.followOffset.set(0, 0);
+  }
+
+  /** Keep an object fixed on screen at (x, y) in 1536x1024 screen space, independent of zoom/scroll. */
+  protected pin<T extends Pinned['obj']>(obj: T, x: number, y: number): T {
+    obj.setScrollFactor(0);
+    this.pinned.push({ obj, x, y });
+    this.placePinned();
+    return obj;
+  }
+
+  private placePinned() {
+    const z = this.cameras.main.zoom; const cx = W / 2; const cy = H / 2;
+    for (const p of this.pinned) {
+      p.obj.setPosition(cx + (p.x - cx) / z, cy + (p.y - cy) / z);
+      (p.obj as unknown as Phaser.GameObjects.Components.Transform).setScale(1 / z);
+    }
   }
 
   /** Subscribe to the store for the lifetime of this scene. */
@@ -62,19 +122,35 @@ export abstract class WalkScene extends Phaser.Scene {
 
   update(_t: number, dt: number) {
     if (!this.player) return;
-    if (!inputBlocked()) {
-      const k = this.keys;
-      const vx = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
-      const vy = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
-      if (vx || vy) {
-        const n = Math.hypot(vx, vy); const step = (SPEED * dt) / 1000;
-        const nx = this.player.x + (vx / n) * step; const ny = this.player.y + (vy / n) * step;
-        if (this.canStand(nx, this.player.y)) this.player.x = nx;
-        if (this.canStand(this.player.x, ny)) this.player.y = ny;
-        if (vx) this.player.setFlipX(vx < 0);
-        this.player.setDepth(10 + this.player.y / H);
-      }
+    const k = this.keys;
+    const free = !inputBlocked();
+    let vx = free ? (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0) : 0;
+    let vy = free ? (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0) : 0;
+    if (vx || vy || !free) this.target = null;
+    else if (this.target) {
+      const dx = this.target.x - this.player.x; const dy = this.target.y - this.player.y; const d = Math.hypot(dx, dy);
+      if (d < 8) this.target = null; else { vx = dx / d; vy = dy / d; }
     }
+    if (!vx && !vy) {
+      if (this.player.anims.isPlaying) this.player.anims.stop();
+      this.player.setFrame(idleFrame(this.facing));
+    } else {
+      this.facing = Math.abs(vx) >= Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : vy < 0 ? 'up' : 'down';
+      this.player.anims.play(`walk-${this.facing}`, true);
+      const n = Math.hypot(vx, vy); const step = (SPEED * dt) / 1000;
+      const nx = this.player.x + (vx / n) * step; const ny = this.player.y + (vy / n) * step;
+      const ox = this.player.x; const oy = this.player.y;
+      if (this.canStand(nx, this.player.y)) this.player.x = nx;
+      if (this.canStand(this.player.x, ny)) this.player.y = ny;
+      if (this.target && this.player.x === ox && this.player.y === oy) this.target = null; // blocked: stop
+      this.player.setDepth(10 + this.player.y / H);
+    }
+    if (this.tracking) {
+      const off = this.cameras.main.followOffset;
+      off.x += (-vx * LOOK_AHEAD.x - off.x) * LOOK_LERP;
+      off.y += (-vy * LOOK_AHEAD.y - off.y) * LOOK_LERP;
+    }
+    this.placePinned();
     let best: Hotspot | null = null; let bd = REACH;
     for (const h of this.hotspots) { const d = this.distTo(h); if (d < bd) { bd = d; best = h; } }
     this.near = best;
@@ -84,13 +160,14 @@ export abstract class WalkScene extends Phaser.Scene {
       const r = px(focus.rect);
       this.highlight.fillStyle(C.gold, 0.14).fillRect(r.x, r.y, r.w, r.h).lineStyle(3, C.gold, 0.9).strokeRect(r.x, r.y, r.w, r.h);
       const hint = focus.hint?.();
-      this.prompt.setText(`${focus === this.near ? '[E] ' : ''}${focus.label}${hint ? `\n${hint}` : ''}`)
+      this.prompt.setText(`${focus === this.near ? (this.touch ? 'Tap: ' : '[E] ') : ''}${focus.label}${hint ? `\n${hint}` : ''}`)
         .setPosition(r.x + r.w / 2, Math.max(r.y - 6, 60)).setVisible(true).setAlign('center');
     } else this.prompt.setVisible(false);
   }
 
   protected banner(title: string, subtitle?: string) {
     const t = this.add.text(W / 2, 18, title, { fontFamily: FONT, fontSize: '34px', color: C.cream, backgroundColor: '#2b1d12dd', padding: { x: 16, y: 6 } }).setOrigin(0.5, 0).setDepth(40);
-    if (subtitle) text(this, W / 2, t.y + t.height + 4, subtitle, 18, C.cream, { backgroundColor: '#2b1d12aa', padding: { x: 10, y: 3 } }).setOrigin(0.5, 0).setDepth(40);
+    this.pin(t, W / 2, 18);
+    if (subtitle) this.pin(text(this, W / 2, 0, subtitle, 18, C.cream, { backgroundColor: '#2b1d12aa', padding: { x: 10, y: 3 } }).setOrigin(0.5, 0).setDepth(40), W / 2, 18 + t.height + 4);
   }
 }

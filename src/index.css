@@ -163,3 +163,101 @@ input[type=number] { width: 80px; }
   .hotbar-status { width: 100%; margin: 0; font-size: 12px; }
   .tool-row { grid-template-columns: auto 1fr; }
 }
+
+/* ---------- guidance ---------- */
+.objective {
+  position: absolute; top: 10px; left: 10px; z-index: 20; width: min(400px, 60%);
+  background: rgba(243, 227, 195, .96); border: 3px solid var(--wood); box-shadow: 4px 4px 0 rgba(0,0,0,.35); padding: 8px 10px;
+}
+.objective-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.objective-title { font-weight: 700; font-size: 16px; margin: 2px 0; }
+.objective-how { font-size: 13px; color: #5a4632; }
+.objective-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+
+.fact-backdrop { z-index: 60; }
+.fact-card {
+  width: min(560px, 100%); max-height: 100%; overflow: auto; position: relative; text-align: center;
+  background: var(--parch); border: 5px solid var(--gold); box-shadow: 0 0 0 4px var(--wood), 8px 8px 0 4px rgba(0,0,0,.4); padding: 18px 22px 16px;
+  animation: pop .35s ease-out;
+}
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.fact-badge { display: inline-block; background: var(--accent); color: var(--parch); border: 3px solid var(--wood); padding: 2px 10px; font-weight: 700; }
+.fact-icon { font-size: 56px; line-height: 1.2; margin-top: 6px; }
+.fact-card h2 { margin: 2px 0 8px; }
+.fact-card p { text-align: left; line-height: 1.45; margin: 6px 0; }
+.fact-th { color: #4a3a28; }
+.fact-sources { font-size: 12px; text-align: left; margin-top: 8px; }
+.fact-sources a { color: #7a3a12; }
+.fact-note { font-size: 12px; color: #8b7356; text-align: left; margin: 4px 0 10px; }
+
+.howto-goal { font-size: 18px; margin: 4px 0 14px; }
+.howto-steps { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.howto-steps li { display: grid; grid-template-columns: 34px 40px 1fr; align-items: center; gap: 10px; background: #fffaf0; border: 3px solid var(--border); padding: 6px 12px; }
+.howto-num { background: var(--accent); color: var(--parch); border: 2px solid var(--wood); width: 30px; height: 30px; display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+.howto-icon { font-size: 30px; text-align: center; }
+.howto-title { font-size: 18px; }
+.howto-steps p { margin: 2px 0 0; font-size: 16px; line-height: 1.4; }
+.howto-h { margin: 0 0 8px; font-size: 18px; }
+.howto-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.howto-tools div { display: grid; justify-items: center; gap: 4px; background: #fffaf0; border: 2px solid var(--border); padding: 8px 6px; font-size: 15px; }
+.howto-arrow { color: #6b4a2b; }
+.howto-tip { font-size: 16px; background: #fff3cf; border: 2px solid var(--gold); padding: 8px 12px; margin: 0 0 12px; }
+.howto-start { font-size: 18px; }
+kbd { display: inline-block; min-width: 1.4em; padding: 0 6px; border: 2px solid var(--wood); border-bottom-width: 3px; background: #fff; font: inherit; font-weight: 700; font-size: 0.9em; text-align: center; }
+@media (max-width: 560px) { .howto-tools { grid-template-columns: repeat(2, 1fr); } }
+
+.next-card { background: #fff3cf; border: 4px solid var(--gold); padding: 10px 14px; }
+.next-card h3 { border: 0; margin: 2px 0 4px; font-size: 20px; }
+.next-card p { margin: 0 0 8px; }
+.route { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.route li { display: flex; gap: 6px; align-items: center; padding: 4px 10px; border: 3px solid var(--border); background: #fffaf0; }
+.route li + li::before { content: '→'; margin: 0 6px 0 -4px; color: var(--border); font-weight: 700; }
+.route li.done { border-color: var(--green); color: #2f6b22; }
+.route li.active { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); font-weight: 700; }
+.route li.locked { opacity: .55; }
+.city-now h3 small { font-weight: 400; font-size: 13px; }
+.goal-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.goal-list li { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; background: #fffaf0; border: 2px solid var(--border); padding: 6px 8px; }
+.goal-list li.done { border-color: var(--green); opacity: .8; }
+.goal-check { width: 28px; height: 28px; display: grid; place-items: center; font-weight: 700; border: 2px solid var(--wood); background: var(--parch-2); }
+.goal-text small { display: block; color: #5a4632; font-size: 13px; }
+.goal-progress { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 760px) { .objective { width: calc(100% - 20px); } .objective-how { display: none; } }
+
+/* ---------- phones: keep the game area as large as possible ---------- */
+@media (max-width: 760px), (max-height: 500px) {
+  .topbar { gap: 6px 8px; padding: 4px 8px; border-bottom-width: 3px; }
+  .brand { font-size: 18px; }
+  .brand small, .nav-label, .tool-label, .hotbar-status .muted { display: none; }
+  .mode-badge { font-size: 11px; padding: 2px 6px; }
+  .stats { font-size: 13px; gap: 8px; }
+  .nav { margin-left: 0; gap: 4px; }
+  .topbar .btn.small { padding: 4px 8px; font-size: 16px; min-height: 36px; }
+  .hotbar { flex-wrap: nowrap; padding: 4px 8px; gap: 6px; border-top-width: 3px; }
+  .tool-slot { min-width: 0; padding: 3px; }
+  .hotbar-status { width: auto; margin-left: auto; font-size: 12px; }
+  .objective { padding: 6px 8px; }
+  .objective-how { display: none; }
+  .objective-title { font-size: 14px; }
+  .objective .btn.small { min-height: 32px; }
+  .dialog p { font-size: 16px; }
+  .modal-head h2 { font-size: 19px; }
+  .modal { max-height: 100%; }
+  .fact-card { max-height: calc(100% - 10px); overflow: auto; }
+}
+/* Landscape phone: small guide box in the corner so the map stays visible. */
+@media (max-height: 500px) {
+  .topbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .topbar > * { flex: none; }
+  .nav { flex-wrap: nowrap; }
+  .objective { width: min(280px, 36%); top: 6px; left: 6px; }
+  .objective-label { display: none; }
+  .objective .btn.ghost { display: none; }
+  .hotbar .tool-icon { width: 34px !important; height: 34px !important; }
+}
+/* Portrait phone: the map is wide, suggest turning the phone. */
+.rotate-tip { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .rotate-tip { display: block; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 15;
+    background: rgba(43, 29, 18, .85); color: var(--parch); padding: 4px 10px; font-size: 13px; white-space: nowrap; pointer-events: none; }
+}
