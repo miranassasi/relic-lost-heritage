@@ -12,6 +12,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@walletconnect/ethereum-provider": "^2.26.2",
     "ethers": "^6.17.0",
     "phaser": "^3.90.0",
     "react": "^19.3.1",

@@ -47,51 +47,59 @@ function walletError(e: unknown): Error {
 
 type Session = { wallet: Eip1193Provider; provider: BrowserProvider; signer: JsonRpcSigner; account: string; contract: Contract };
 
+export async function authorizeWallet(wallet: Eip1193Provider, { chainId, rpcUrl, explorerUrl }: Omit<ChainConfig, 'contractAddress'>, interactive: boolean, observeChain?: (chainId: number) => void) {
+  if (interactive) await wallet.request({ method: 'eth_requestAccounts' });
+  const chain = async () => {
+    const id = BigInt(await wallet.request({ method: 'eth_chainId' }));
+    observeChain?.(Number(id));
+    return id;
+  };
+  if (await chain() !== BigInt(chainId)) {
+    if (!interactive) throw new Error('Wrong network. Select the configured KUB network in your wallet.');
+    const network = { chainId: toQuantity(chainId) };
+    const change = () => wallet.request({ method: 'wallet_switchEthereumChain', params: [network] });
+    try { await change(); } catch (e) {
+      if ((e as { code?: number }).code !== 4902) throw e;
+      const test = chainId === 25925;
+      await wallet.request({ method: 'wallet_addEthereumChain', params: [{
+        ...network, chainName: test ? 'KUB Testnet' : 'KUB Mainnet',
+        nativeCurrency: { name: test ? 'Test KUB' : 'KUB', symbol: test ? 'tKUB' : 'KUB', decimals: 18 },
+        rpcUrls: [rpcUrl], ...(explorerUrl && { blockExplorerUrls: [explorerUrl] }),
+      }] });
+      if (await chain() !== BigInt(chainId)) await change();
+    }
+  }
+  if (await chain() !== BigInt(chainId)) throw new Error('Wrong network after wallet switch.');
+  const [address] = await wallet.request({ method: 'eth_accounts' });
+  if (!address) throw new Error('Unlock the wallet and authorize RELIC to connect.');
+  const account = getAddress(address);
+  return account;
+}
+
 class ChainAdapter implements GameAdapter {
   readonly mode = 'chain' as const;
   private session?: Session;
   private connecting?: Promise<{ account: string; chainId: number }>;
   private interacted = false;
 
-  constructor(private config: ChainConfig) {
+  constructor(private config: ChainConfig, private wallet?: Eip1193Provider) {
     if (![96, 25925].includes(config.chainId)) throw new Error('Configure KUB Mainnet or Testnet.');
     if (!isAddress(config.contractAddress) || getAddress(config.contractAddress) === ZeroAddress)
       throw new Error('Configure a valid deployed RELIC contract address.');
   }
 
-  connect() {
+  connect(interactive = !this.interacted) {
     // The store can receive chainChanged while a switch prompt is still open.
-    return this.connecting ??= this.open().catch(e => { throw walletError(e); })
+    return this.connecting ??= this.open(interactive).catch(e => { throw walletError(e); })
       .finally(() => { this.connecting = undefined; });
   }
 
-  private async open() {
+  private async open(interactive: boolean) {
     this.session = undefined;
-    const wallet = (globalThis as { ethereum?: Eip1193Provider }).ethereum;
+    const wallet = this.wallet ?? (globalThis as { ethereum?: Eip1193Provider }).ethereum;
     if (!wallet?.request) throw new Error('Install or enable an injected wallet such as MetaMask.');
-    const { chainId, rpcUrl, explorerUrl, contractAddress } = this.config;
-    const interactive = !this.interacted;
-    if (interactive) await wallet.request({ method: 'eth_requestAccounts' });
-    const chain = async () => BigInt(await wallet.request({ method: 'eth_chainId' }));
-    if (await chain() !== BigInt(chainId)) {
-      if (!interactive) throw new Error('Wrong network. Select the configured KUB network in your wallet.');
-      const network = { chainId: toQuantity(chainId) };
-      const change = () => wallet.request({ method: 'wallet_switchEthereumChain', params: [network] });
-      try { await change(); } catch (e) {
-        if ((e as { code?: number }).code !== 4902) throw e;
-        const test = chainId === 25925;
-        await wallet.request({ method: 'wallet_addEthereumChain', params: [{
-          ...network, chainName: test ? 'KUB Testnet' : 'KUB Mainnet',
-          nativeCurrency: { name: test ? 'Test KUB' : 'KUB', symbol: test ? 'tKUB' : 'KUB', decimals: 18 },
-          rpcUrls: [rpcUrl], ...(explorerUrl && { blockExplorerUrls: [explorerUrl] }),
-        }] });
-        if (await chain() !== BigInt(chainId)) await change();
-      }
-    }
-    if (await chain() !== BigInt(chainId)) throw new Error('Wrong network after wallet switch.');
-    const [address] = await wallet.request({ method: 'eth_accounts' });
-    if (!address) throw new Error('Unlock the wallet and connect an account in Settings.');
-    const account = getAddress(address);
+    const { chainId, contractAddress } = this.config;
+    const account = await authorizeWallet(wallet, this.config, interactive);
     const provider = new BrowserProvider(wallet, chainId, { cacheTimeout: -1 });
     const signer = new JsonRpcSigner(provider, account);
     if (await provider.getCode(contractAddress) === '0x') throw new Error('No deployed contract code at the configured address.');
@@ -187,4 +195,4 @@ class ChainAdapter implements GameAdapter {
   }
 }
 
-export function createChainAdapter(config: ChainConfig): GameAdapter { return new ChainAdapter(config); }
+export function createChainAdapter(config: ChainConfig, wallet?: Eip1193Provider) { return new ChainAdapter(config, wallet); }

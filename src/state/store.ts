@@ -8,6 +8,7 @@ import { CITIES, MAX_BATCH, TOOL_IDS, city as cityDef } from './config';
 import { itemIcon, itemName } from './labels';
 import { LocalAdapter, type KeyValueStore, type ProfileId } from './localAdapter';
 import { loadChainAdapter } from './chainLoader';
+import { selectWallet, walletNetwork, type WalletKind, type WalletProvider } from '../blockchain/walletProvider';
 
 export type SceneId = 'boot' | 'museum' | 'tutorial' | 'worldmap' | 'city' | 'ending';
 export interface Location { scene: SceneId; city?: CityId }
@@ -18,7 +19,13 @@ export interface QueuedTile { key: string; tile: TileId }
 export interface ActionError { message: string; retry?: () => void; discard?: () => void }
 export interface Find { seq: number; items: { itemId: number; qty: number }[]; keys: string[] }
 
+type SessionStatus = 'disconnected' | 'connecting' | 'checking-network' | 'loading-player' | 'registration-required' | 'ready' | 'error';
+
 export interface GameState {
+  session: SessionStatus;
+  walletKind?: WalletKind;
+  targetChainId?: number;
+  connectedChainId?: number;
   mode: Mode; profile: ProfileId; account: string | null; chainId?: number; explorerUrl?: string;
   snapshot: PlayerSnapshot | null; loading: boolean;
   pending: string | null; error: ActionError | null; lastTx?: string;
@@ -36,7 +43,7 @@ function readUi(): { profile: ProfileId } {
 }
 
 let state: GameState = {
-  mode: 'local', profile: readUi().profile, account: null, snapshot: null, loading: true,
+  session: 'disconnected', mode: 'local', profile: readUi().profile, account: null, snapshot: null, loading: true,
   pending: null, error: null, queue: null, location: { scene: 'boot' }, panel: null,
   selectedTool: TOOL_IDS.shovel, toasts: [], dialog: null, lastFind: null,
 };
@@ -114,46 +121,100 @@ async function run(label: string, fn: () => Promise<{ snapshot: PlayerSnapshot; 
   }
 }
 
-export async function init() {
-  const version = ++sessionVersion;
-  const active = adapter;
-  set({ loading: true });
+const WALLET_KEY = 'relic.wallet.v1';
+let stopWatching: (() => void) | undefined;
+
+function clearSession() {
+  sessionVersion++;
+  stopWatching?.();
+  stopWatching = undefined;
+  flushing = null;
+  claimed.clear();
+  set({ queue: null, snapshot: null, pending: null, account: null, chainId: undefined,
+    targetChainId: undefined, connectedChainId: undefined, explorerUrl: undefined, error: null, lastTx: undefined, lastFind: null, panel: null,
+    dialog: null, toasts: [], location: { scene: 'boot' } });
+}
+
+export function logout() {
+  browserStore.removeItem(WALLET_KEY);
+  clearSession();
+  set({ session: 'disconnected', walletKind: undefined, loading: false });
+}
+
+export function restoreWallet() {
+  const kind = browserStore.getItem(WALLET_KEY);
+  if (kind === 'kub' || kind === 'metamask') return connectWallet(kind, false);
+}
+
+export async function connectWallet(kind: WalletKind, interactive = true, existingProvider?: WalletProvider) {
+  clearSession();
+  const version = sessionVersion;
+  set({ session: 'connecting', walletKind: kind, mode: 'chain', loading: true });
   try {
-    const { account, chainId } = await active.connect();
+    const network = walletNetwork(kind);
+    set({ targetChainId: network.chainId });
+    const { provider, requestAccess } = existingProvider
+      ? { provider: existingProvider, requestAccess: false }
+      : await selectWallet(kind, interactive);
     if (version !== sessionVersion) return;
+    const { authorizeWallet } = await import('../blockchain/chainAdapter');
+    if (version !== sessionVersion) return;
+    if (!requestAccess) watchWallet(provider, kind);
+    set({ session: 'checking-network' });
+    const account = await authorizeWallet(provider, network, requestAccess, connectedChainId => {
+      if (version === sessionVersion) set({ connectedChainId });
+    });
+    if (version !== sessionVersion) return;
+    browserStore.setItem(WALLET_KEY, kind);
+    if (requestAccess) watchWallet(provider, kind);
+    set({ account, chainId: network.chainId, explorerUrl: network.explorerUrl, session: 'loading-player' });
+    const { adapter: active } = await loadChainAdapter(provider);
+    if (version !== sessionVersion) return;
+    const connected = await active.connect(false);
     const snapshot = await active.getPlayer();
     if (version !== sessionVersion) return;
-    set({ account, chainId, snapshot, loading: false, error: null });
+    adapter = active;
+    set({ account: connected.account, chainId: connected.chainId, snapshot, loading: false,
+      session: snapshot.registered ? 'ready' : 'registration-required' });
   } catch (e) {
     if (version !== sessionVersion) return;
-    set({ loading: false, error: { message: friendly(e), retry: () => void init() } });
+    const rejected = (e as { code?: number })?.code === 4001;
+    set({ session: 'error', loading: false,
+      error: { message: rejected ? 'Wallet connection declined.' : friendly(e) } });
   }
 }
 
-/** Explicit mode switch. Clears pending UI and queue; never copies balances between modes. */
+function watchWallet(provider: WalletProvider, kind: WalletKind) {
+  const reload = () => void connectWallet(kind, false, provider);
+  const disconnect = () => {
+    logout();
+    set({ session: 'error', error: { message: 'Wallet disconnected. Connect again to continue.' } });
+  };
+  provider.on?.('accountsChanged', reload);
+  provider.on?.('chainChanged', reload);
+  provider.on?.('disconnect', disconnect);
+  stopWatching = () => {
+    provider.removeListener?.('accountsChanged', reload);
+    provider.removeListener?.('chainChanged', reload);
+    provider.removeListener?.('disconnect', disconnect);
+  };
+}
+
 export async function setMode(mode: Mode) {
   if (state.pending) { toast('Wait for the pending action first.', 'warn'); return; }
-  const version = ++sessionVersion;
-  flushing = null;
-  claimed.clear();
-  set({ queue: null, snapshot: null, account: null, chainId: undefined, error: null, lastTx: undefined, panel: null });
-  if (mode === 'local') {
-    adapter = new LocalAdapter(state.profile, browserStore);
-    set({ mode, explorerUrl: undefined });
-  } else {
-    try {
-      const { adapter: a, config } = await loadChainAdapter();
-      if (version !== sessionVersion) return;
-      adapter = a; set({ mode, explorerUrl: config.explorerUrl });
-      watchWallet();
-    } catch (e) {
-      if (version !== sessionVersion) return;
-      adapter = new LocalAdapter(state.profile, browserStore);
-      set({ mode: 'local', error: { message: `KUB mode unavailable: ${friendly(e)}` } });
-    }
+  if (mode === 'chain') { logout(); return; }
+  logout();
+  const version = sessionVersion;
+  adapter = new LocalAdapter(state.profile, browserStore);
+  const active = adapter;
+  set({ mode, loading: true, session: 'loading-player' });
+  try {
+    const { account } = await active.connect();
+    const snapshot = await active.getPlayer();
+    if (version === sessionVersion) set({ account, snapshot, loading: false, session: 'ready' });
+  } catch (e) {
+    if (version === sessionVersion) set({ loading: false, session: 'error', error: { message: friendly(e) } });
   }
-  await init();
-  set({ location: { scene: 'museum' } });
 }
 
 export async function switchProfile(profile: ProfileId) {
@@ -170,25 +231,15 @@ export function resetLocalSave() {
   toast('Local save reset.', 'info');
 }
 
-let watching = false;
-function watchWallet() {
-  const eth = (globalThis as { ethereum?: { on?: (e: string, f: () => void) => void } }).ethereum;
-  if (watching || !eth?.on) return;
-  watching = true;
-  const reload = () => {
-    if (state.mode !== 'chain') return;
-    claimed.clear();
-    flushing = null;
-    set({ queue: null, pending: null, error: null, account: null, chainId: undefined, snapshot: null, lastTx: undefined, lastFind: null });
-    toast('Wallet account or network changed — reloading confirmed state.', 'warn');
-    void init();
-  };
-  eth.on('accountsChanged', reload);
-  eth.on('chainChanged', reload);
-}
-
 // ---------- game actions ----------
-export const register = () => run('Register explorer', () => adapter.register());
+export async function register() {
+  if (state.mode === 'chain' && state.session !== 'registration-required') return false;
+  const version = sessionVersion;
+  const ok = await run('Register explorer', () => adapter.register());
+  if (ok && version === sessionVersion && state.mode === 'chain' && state.snapshot?.registered)
+    set({ session: 'ready' });
+  return ok;
+}
 export const completeTutorial = () => run('Claim tutorial letter', () => adapter.completeTutorial());
 export const sell = (itemId: number, qty: number) => run(`Sell ${qty} × ${itemName(itemId)}`, () => adapter.sell(itemId, qty), { flushFirst: true });
 export const upgrade = (tool: ToolId) => run('Upgrade tool', () => adapter.upgrade(tool), { flushFirst: true });
