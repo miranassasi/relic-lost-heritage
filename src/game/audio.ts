@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_PREFS, parsePrefs, type AudioPrefs } from './audioPrefs';
 
-export const SFX = ['dig_shovel', 'dig_pickaxe', 'dig_brush', 'dig_drill', 'tile_break', 'find', 'wrong_tool', 'map_open'] as const;
+export const SFX = ['dig_shovel', 'dig_pickaxe', 'dig_brush', 'dig_drill', 'tile_break', 'find', 'wrong_tool', 'map_open', 'footstep_a', 'footstep_b'] as const;
 export type SfxKey = (typeof SFX)[number];
 const MUSIC = 'music_cozy';
 const PREFS_KEY = 'relic.audio.v1';

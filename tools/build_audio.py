@@ -353,13 +353,39 @@ def music_cozy():
     return normalize(out, -2.0)
 
 
+def footstep(seed):
+    """Soft boot on packed dirt/gravel: a muffled heel thud, then a small crunch as the sole rolls."""
+    r = np.random.default_rng(seed)
+    n = n_of(0.26)
+    out = np.zeros(n)
+    t = secs(n_of(0.09))
+    out[: len(t)] += np.sin(2 * np.pi * (85 - 150 * t) * t) * decay(len(t), 0.025, 0.003) * 0.7
+    place(out, 0.0, band(r.standard_normal(n_of(0.08)), 150, 900) * decay(n_of(0.08), 0.022, 0.004), 0.6)
+    place(out, 0.035, band(r.standard_normal(n_of(0.14)), 700, 3500) * decay(n_of(0.14), 0.035, 0.01), 0.35)
+    for k in range(7):  # gravel grains
+        m = n_of(0.006 + r.random() * 0.01)
+        lo = 1200 + r.random() * 2500
+        place(out, 0.03 + r.random() * 0.12, band(r.standard_normal(m), lo, lo * 2.5) * decay(m, 0.003), 0.25 * r.random())
+    return fade(normalize(out, -6), 0.001, 0.05)
+
+
+SOUNDS = {
+    "dig_shovel": sfx_shovel, "dig_pickaxe": sfx_pickaxe, "dig_brush": sfx_brush, "dig_drill": sfx_drill,
+    "tile_break": sfx_break, "find": sfx_find, "wrong_tool": sfx_wrong, "map_open": sfx_map_open,
+    "music_cozy": music_cozy, "footstep_a": lambda: footstep(101), "footstep_b": lambda: footstep(202),
+}
+
+
 def main():
+    """Build every sound, or only the names given: python tools/build_audio.py footstep_a footstep_b"""
+    names = sys.argv[1:] or list(SOUNDS)
+    unknown = [n for n in names if n not in SOUNDS]
+    if unknown:
+        print("Unknown sound(s):", ", ".join(unknown), "| choose from:", ", ".join(SOUNDS))
+        return 1
     print("Building audio into", os.path.abspath(OUT))
-    for name, fn in (("dig_shovel", sfx_shovel), ("dig_pickaxe", sfx_pickaxe), ("dig_brush", sfx_brush),
-                     ("dig_drill", sfx_drill), ("tile_break", sfx_break), ("find", sfx_find),
-                     ("wrong_tool", sfx_wrong), ("map_open", sfx_map_open)):
-        write(name, fn())
-    write("music_cozy", music_cozy(), loop=True)
+    for name in names:
+        write(name, SOUNDS[name](), loop=name.startswith("music"))
 
 
 if __name__ == "__main__":

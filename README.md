@@ -64,7 +64,7 @@ The game has two clearly labelled modes with separate saves. Progress never mixe
 | Collection progress and explorer rank | Done (local scores only; there is no global leaderboard) |
 | Mobile controls: tap to walk, compact layout | Done, not yet tested on a real phone |
 | `RelicGame` contract on KUB Chain with MetaMask / KUB Wallet login | Deployed (addresses below) |
-| Sound: digging effects per tool, tile break, find chime, map opening, cozy background music, mute button and volume sliders | Done |
+| Sound: footsteps, digging effects per tool, tile break, find chime, map opening, cozy background music, mute button and volume sliders | Done |
 | AI narrative, final Bangkok art | Not built |
 
 ### Contract deployments
