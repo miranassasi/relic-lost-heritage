@@ -1,5 +1,100 @@
-# RELIC developer handoff v2
-This is a prompt/specification/asset kit, not yet a runnable game. Use Claude Code from VS Code terminal with working Node LTS/npm, Git and Claude authentication on both machines. The previous starter is superseded by this kit for new work; if already coding, copy docs/assets/config deliberately and coordinate protocol changes, do not overwrite your working repository.
+# RELIC — The Lost Heritage
+
+A 2D archaeology adventure on KUB Chain. Dig up fossils and relics in Khon Kaen, Ayutthaya and Bangkok, upgrade your tools, and bring a forgotten museum back to life. You learn a real, cited fact with every first find.
+
+Built with React, TypeScript, Vite, Phaser 3 and ethers v6. The `RelicGame` Solidity contract lives in [contracts/](contracts/).
+
+## About the game
+
+A mysterious letter brings you to an empty museum. Its exhibits are gone, and the curator needs an explorer. You travel to three excavation sites, dig through the ground for finds, complete each city's goals and restore the site. Restore all three and the museum comes back to life, and you earn the title **Guardian of the Lost Heritage**.
+
+Learning is part of play. The first time you find an item such as a fossil fragment, a dinosaur tooth, ancient pottery or an old coin, a short "Did you know?" card appears in English and Thai with a link to its source. Your first visit to each city works the same way. The objects in the game are fictional, but every fact is real and cited ([src/state/facts.ts](src/state/facts.ts)).
+
+| City | Key find goal | Unlocks | Restore reward |
+|---|---|---|---|
+| Khon Kaen | 3 fossil fragments | From the tutorial letter | Fossil Certificate and the Drill |
+| Ayutthaya | 2 pieces of ancient pottery | After restoring Khon Kaen | Heritage Seal |
+| Bangkok | 2 crystals | After restoring Ayutthaya | The ending |
+
+Bangkok currently reuses the Ayutthaya artwork as a temporary placeholder, and the game labels it that way.
+
+## How to play
+
+A How to play screen opens on your first visit (reopen it with ❓). The **👉 Next step** box in the top-left corner always tells you what to do next and has a button that takes you there.
+
+1. **Start.** Talk to the curator in the museum, register as an explorer and read the tutorial letter. It gives you 30 coins, a Pickaxe and a Brush, and opens Khon Kaen.
+2. **Walk.** Move with WASD or the arrow keys, or tap where you want to go on a phone. At a glowing spot, press E or click it.
+3. **Dig.** A dig site opens a 4×4 board. Each tile shows the tool it needs: the Pickaxe for rock, the Drill for deep rock, the Shovel for soil and the Brush for fossil beds. Choose a tool with keys 1–4 and click until the tile breaks. Each tile gives you one find.
+4. **Sell and upgrade.** Sell spare finds for coins, then upgrade your tools at the Workshop. Higher tiers (Basic → Reinforced → Golden → Crystal → Relic) need fewer hits and can dig tiles you couldn't before.
+5. **Restore.** Each city has four goals, such as digging a number of tiles or finding a special item. Finish three, then press **Restore** in the Quests panel to unlock the next city.
+6. **Trade and collect.** Swap finds with another explorer, fill your museum collection and climb the explorer ranks from Bronze.
+
+A full run takes about 10–15 minutes.
+
+| Control | Action |
+|---|---|
+| WASD / arrow keys / tap | Walk |
+| E or click | Interact |
+| 1 / 2 / 3 / 4 | Pickaxe / Drill / Shovel / Brush |
+| Enter | Advance dialog |
+| Esc | Close panels |
+
+### Play modes
+
+The game has two clearly labelled modes with separate saves. Progress never mixes between them.
+
+- **Local demo:** Plays in the browser with no wallet. Progress is saved on this device, and trading runs between two local profiles (Explorer A and B).
+- **KUB Chain wallet:** Connect MetaMask or KUB Wallet. Registration, the tutorial, excavation, selling, upgrades, restores and trades are real transactions to the `RelicGame` contract. Excavated tiles are sent in batches (press Submit, or it sends automatically at 8 tiles). Rewards appear only after the transaction is confirmed.
+
+## MVP features
+
+| Feature | Status |
+|---|---|
+| Museum intro, explorer registration, tutorial letter | Done |
+| Three city excavation loops (Khon Kaen, Ayutthaya, Bangkok) on a 4×4 board with tool and tier rules | Done |
+| Inventory, selling finds for coins | Done |
+| Tool upgrades, 4 tools × 5 tiers | Done |
+| City goals, progress bars, restore and unlock the next city | Done |
+| Ending: Guardian of the Lost Heritage | Done |
+| Guide: How to play, Next step box, Quests panel | Done |
+| Knowledge cards (EN/TH) with cited sources | Done |
+| Save and reload progress (local mode) | Done |
+| Two-player trade with escrow: create, accept, cancel | Done (local profiles, and on-chain in `RelicGame`) |
+| Collection progress and explorer rank | Done (local scores only; there is no global leaderboard) |
+| Mobile controls: tap to walk, compact layout | Done, not yet tested on a real phone |
+| `RelicGame` contract on KUB Chain with MetaMask / KUB Wallet login | Deployed (addresses below) |
+| Audio, AI narrative, final Bangkok art | Not built |
+
+### Contract deployments
+
+From [contracts/deployments/](contracts/deployments/):
+
+| Network | Chain ID | RelicGame address | Deployment transaction |
+|---|---|---|---|
+| KUB Mainnet | 96 | [0x1356fdd37d08f3093f442d84db7e827be5756ae0](https://www.kubscan.com/address/0x1356fdd37d08f3093f442d84db7e827be5756ae0) | [0xcaed7a3b…0670](https://www.kubscan.com/tx/0xcaed7a3b5847370837c9bd75b8b69394e891622269ddce25561503d46c300670) |
+| KUB Testnet | 25925 | [0x1e28f78ed55f9450a456af40860fc942a2046ddd](https://testnet.kubscan.com/address/0x1e28f78ed55f9450a456af40860fc942a2046ddd) | [0xa90ee54a…1a08](https://testnet.kubscan.com/tx/0xa90ee54ac6270f0b15b441537046f627d7cebbecdc0789b8ed4712d2d39f1a08) |
+
+The contract's mining randomness comes from the player's address and a nonce, so results can be predicted. It is meant for a game demo and is unsuitable for prizes of real value. See [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md) for network settings and deployment steps.
+
+## Run it locally
+
+Requires Node 20.19+ or 22+.
+
+```sh
+npm install
+npm run dev     # open the URL the terminal prints
+npm run build   # production build into dist/
+npm test        # unit tests
+```
+
+To enable chain mode, copy `.env.example` to `.env.local` and fill in the public `VITE_KUB_*` and `VITE_RELIC_CONTRACT_ADDRESS` values (see [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md)). Never put private keys in any `VITE_` variable.
+
+---
+
+# Developer notes
+
+## RELIC developer handoff v2
+The sections below are the original team handoff and build log. This was originally a prompt/specification/asset kit. Use Claude Code from VS Code terminal with working Node LTS/npm, Git and Claude authentication on both machines. The previous starter is superseded by this kit for new work; if already coding, copy docs/assets/config deliberately and coordinate protocol changes, do not overwrite your working repository.
 
 ## Machine A (Windows PowerShell)
 Extract ZIP, open relic-dev-kit in VS Code. Check `node -v`, `npm -v`, `git --version`, `claude --version`. Open Claude Code with `claude`, paste prompt 00_BOOTSTRAP. After working scaffold, create one GitHub repo (private if appropriate). If no Git yet:
