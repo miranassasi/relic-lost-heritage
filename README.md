@@ -6,6 +6,7 @@ Built with React, TypeScript, Vite, Phaser 3 and ethers v6. The `RelicGame` Soli
 
 > 🏆 **Top 30, AI Arcade on KUB hackathon (December 2026).** Built in a 180-minute hackathon.
 > **Game page on KUB Store:** <https://www.kubstore.online/game/relic-6adb5e>
+> http://localhost:5173/
 
 ## Highlights
 
