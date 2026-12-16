@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import assets from '../../config/assets.json';
 import { store, travel } from '../../state/store';
+import { preloadAudio, startMusic } from '../audio';
 import { C, EXPLORER, text } from '../ui';
 
 export class BootScene extends Phaser.Scene {
@@ -20,9 +21,11 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('tools', assets.toolSheet.path, { frameWidth: 280, frameHeight: 280 });
     // Cleaned explorer sheet built by tools/build_character_sheet.py from explorer-source.png.
     this.load.spritesheet('explorer', EXPLORER.path, { frameWidth: EXPLORER.frameW, frameHeight: EXPLORER.frameH });
+    preloadAudio(this);
   }
 
   create() {
+    startMusic(this);
     EXPLORER.dirs.forEach((dir, row) => {
       if (!this.anims.exists(`walk-${dir}`)) {
         this.anims.create({ key: `walk-${dir}`, frames: this.anims.generateFrameNumbers('explorer', { start: row * 4, end: row * 4 + 3 }), frameRate: 8, repeat: -1 });

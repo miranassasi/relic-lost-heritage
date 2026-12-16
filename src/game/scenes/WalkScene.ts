@@ -1,6 +1,7 @@
 /** Base for map scenes: art background, placeholder explorer (WASD/arrows), E to interact, clickable hotspots. */
 import Phaser from 'phaser';
 import { inputBlocked, store } from '../../state/store';
+import { sfx } from '../audio';
 import { H, W, px, type Rect } from '../layout';
 import { C, EXPLORER, FONT, idleFrame, text, type Facing } from '../ui';
 
@@ -41,6 +42,13 @@ export abstract class WalkScene extends Phaser.Scene {
     this.facing = 'up';
     this.player = this.add.sprite(spawn[0] * W, spawn[1] * H, 'explorer', idleFrame('up'))
       .setScale(EXPLORER.scale).setOrigin(0.5, 1 - EXPLORER.baselinePad / EXPLORER.frameH).setDepth(10);
+    // Footsteps land on walk-cycle frames 1 and 3 (4 steps/s at 8 fps), alternating two variants.
+    let stepLeft = false;
+    this.player.on(Phaser.Animations.Events.ANIMATION_UPDATE, (_a: Phaser.Animations.Animation, f: Phaser.Animations.AnimationFrame) => {
+      if (f.index !== 1 && f.index !== 3) return;
+      stepLeft = !stepLeft;
+      sfx(stepLeft ? 'footstep_a' : 'footstep_b', { volume: 0.4 });
+    });
     this.prompt = text(this, 0, 0, '', 20, C.cream, { backgroundColor: '#2b1d12cc', padding: { x: 8, y: 4 } }).setOrigin(0.5, 1).setDepth(30).setVisible(false);
     this.target = null;
     this.touch = this.sys.game.device.input.touch;

@@ -9,6 +9,7 @@ import { generateBoard } from '../state/board';
 import { tileBlocker } from '../state/rules';
 import { itemIcon, itemName } from '../state/labels';
 import { discardQueue, flushQueue, inputBlocked, isClaimed, queueTile, store } from '../state/store';
+import { sfx, type SfxKey } from './audio';
 import { H, W } from './layout';
 import { C, button, text, toolFrame } from './ui';
 
@@ -26,6 +27,9 @@ const TILE_STYLE: Record<string, { fill: number; dot: number; glyph?: string }> 
 interface BoardTile { key: string; tile: TileId; hp: number; max: number; done: boolean; root: Phaser.GameObjects.Container; bar: Phaser.GameObjects.Rectangle; hpText: Phaser.GameObjects.Text; lock: Phaser.GameObjects.Container }
 
 let boardGen = 0;
+
+/** Dig sound per tool id (0 Pickaxe, 1 Drill, 2 Shovel, 3 Brush). */
+const DIG_SFX: SfxKey[] = ['dig_pickaxe', 'dig_drill', 'dig_shovel', 'dig_brush'];
 
 export class ExcavationBoard extends Phaser.GameObjects.Container {
   private tiles: BoardTile[] = [];
@@ -102,10 +106,11 @@ export class ExcavationBoard extends Phaser.GameObjects.Container {
     const st = store.get(); const p = st.snapshot; if (!p) return;
     const def = tileDef(bt.tile);
     const block = tileBlocker(p, this.cityId, bt.tile);
-    if (block) { this.hint.setText(`${TILE_NAMES[def.key]}: ${block}`); return; }
+    if (block) { this.hint.setText(`${TILE_NAMES[def.key]}: ${block}`); sfx('wrong_tool'); return; }
     if (st.selectedTool !== def.tool) {
       this.hint.setText(`Wrong tool! ${TILE_NAMES[def.key]} needs the ${TOOL_NAMES[def.tool]} (press ${def.tool + 1}).`);
       this.scene.tweens.add({ targets: bt.root, angle: 3, yoyo: true, duration: 60, repeat: 1 });
+      sfx('wrong_tool');
       return;
     }
     if (st.queue && st.queue.tiles.length >= 8) { this.hint.setText('Batch full — submit tiles first.'); return; }
@@ -113,8 +118,10 @@ export class ExcavationBoard extends Phaser.GameObjects.Container {
     bt.hp = Math.max(0, bt.hp - power);
     this.hint.setText('');
     this.swing(bt, def.tool, power);
+    sfx(DIG_SFX[def.tool] ?? 'dig_shovel');
     if (bt.hp > 0) { this.drawHp(bt); return; }
     bt.done = true; this.drawHp(bt);
+    sfx('tile_break', { volume: 0.9 });
     if (!isClaimed(bt.key)) queueTile(this.cityId, bt.key, bt.tile);
     this.drawDone(bt);
     this.sync();
@@ -159,6 +166,7 @@ export class ExcavationBoard extends Phaser.GameObjects.Container {
     const f = st.lastFind;
     if (f && f.seq !== this.lastSeq) {
       this.lastSeq = f.seq;
+      if (f.items.length) sfx('find', { volume: 0.7, vary: false });
       const mine = this.tiles.filter((b) => f.keys.includes(b.key));
       const anchor = mine.length === 1 ? mine[0]!.root : null;
       f.items.forEach((it, i) => {

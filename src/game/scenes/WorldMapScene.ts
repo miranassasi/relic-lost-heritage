@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { CityId } from '../../shared/protocol';
 import { CITIES } from '../../state/config';
 import { store, travel } from '../../state/store';
+import { sfx } from '../audio';
 import { CITY_LAYOUT, H, W } from '../layout';
 import { C, button, text } from '../ui';
 
@@ -12,6 +13,7 @@ export class WorldMapScene extends Phaser.Scene {
   constructor() { super('WorldMap'); }
 
   create() {
+    sfx('map_open', { vary: false });
     this.add.rectangle(0, 0, W, H, C.parchment).setOrigin(0);
     const g = this.add.graphics();
     g.lineStyle(10, C.border).strokeRect(24, 24, W - 48, H - 48).lineStyle(2, C.border).strokeRect(40, 40, W - 80, H - 80);

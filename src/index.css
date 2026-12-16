@@ -103,6 +103,8 @@ button, input, select { font: inherit; }
 label { display: inline-flex; gap: 6px; align-items: center; margin: 4px 8px 4px 0; }
 input, select { background: #fffaf0; border: 2px solid var(--border); padding: 3px 6px; color: var(--ink); max-width: 100%; }
 input[type=number] { width: 80px; }
+.audio-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.audio-row input[type=range] { flex: 1; max-width: 240px; accent-color: currentColor; }
 
 .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .item-chip {

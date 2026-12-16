@@ -8,6 +8,7 @@ import { alternateNetwork } from '../state/chainLoader';
 import * as S from '../state/store';
 import { ItemChip, Modal, ToolIcon } from './common';
 import { ENDING_TITLE } from '../game/scenes/EndingScene';
+import { setAudioPrefs, useAudioPrefs } from '../game/audio';
 
 const useSnap = () => S.useGame((s) => s.snapshot);
 const usePending = () => S.useGame((s) => s.pending);
@@ -223,8 +224,13 @@ export function TradePanel() {
 export function SettingsPanel() {
   const s = S.useGame((x) => x);
   const [confirmText, setConfirmText] = useState('');
+  const audio = useAudioPrefs();
   return (
     <Modal title="⚙️ Settings & Mode">
+      <h3>Sound</h3>
+      <label className="audio-row"><input type="checkbox" checked={!audio.muted} onChange={(e) => setAudioPrefs({ muted: !e.target.checked })} /> Sound on</label>
+      <label className="audio-row">🎵 Music <input type="range" min={0} max={1} step={0.05} value={audio.music} onChange={(e) => setAudioPrefs({ music: Number(e.target.value) })} /></label>
+      <label className="audio-row">⛏ Effects <input type="range" min={0} max={1} step={0.05} value={audio.sfx} onChange={(e) => setAudioPrefs({ sfx: Number(e.target.value) })} /></label>
       <h3>Mode</h3>
       <div className="mode-pick">
         <button type="button" className={`btn${s.mode === 'local' ? ' active' : ' ghost'}`} onClick={() => void S.setMode('local')}>LOCAL DEMO</button>

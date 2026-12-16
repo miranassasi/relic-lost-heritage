@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { ToolId } from '../shared/protocol';
 import { TOOL_NAMES, city as cityDef, rankFor, tile as tileDef } from '../state/config';
 import { closeDialog, discardQueue, dismissError, openPanel, selectTool, showDialog, store, travel, useGame, type PanelId } from '../state/store';
+import { toggleMute, useAudioPrefs } from '../game/audio';
 import { ToolIcon } from './common';
 import { CollectionPanel, InventoryPanel, RankingPanel, SettingsPanel, TradePanel, WorkshopPanel } from './panels';
 import { FactCard, HowToPanel, ObjectiveBar, QuestsPanel } from './guide';
@@ -18,6 +19,7 @@ export function TopBar() {
   const p = s.snapshot;
   const where = s.location.scene === 'city' && s.location.city ? cityDef(s.location.city).name
     : ({ boot: 'Loading', museum: 'Museum', tutorial: 'Tutorial Patch', worldmap: 'World Map', city: 'City', ending: 'Finale' } as const)[s.location.scene];
+  const audio = useAudioPrefs();
   const short = (a: string) => (a.startsWith('0x') ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
   return (
     <header className="topbar">
@@ -31,6 +33,7 @@ export function TopBar() {
         <span>📍 {where}</span>
       </div>
       <nav className="nav">
+        <button type="button" className="btn small" onClick={toggleMute} aria-pressed={audio.muted} title={audio.muted ? 'Sound off. Click to turn on' : 'Sound on. Click to mute'}>{audio.muted ? '🔇' : '🔊'}</button>
         {s.location.scene !== 'museum' && <button type="button" className="btn small" onClick={() => void travel({ scene: 'museum' })}>🏛 Museum</button>}
         {p?.tutorialDone && s.location.scene !== 'worldmap' && <button type="button" className="btn small" onClick={() => void travel({ scene: 'worldmap' })}>🗺 Map</button>}
         {NAV.map((n) => (
