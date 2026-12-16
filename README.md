@@ -38,6 +38,7 @@ A full run takes about 10–15 minutes.
 | 1 / 2 / 3 / 4 | Pickaxe / Drill / Shovel / Brush |
 | Enter | Advance dialog |
 | Esc | Close panels |
+| 🔊 button (top bar) | Mute or unmute. Music and effects volume are in Settings |
 
 ### Play modes
 
@@ -63,7 +64,8 @@ The game has two clearly labelled modes with separate saves. Progress never mixe
 | Collection progress and explorer rank | Done (local scores only; there is no global leaderboard) |
 | Mobile controls: tap to walk, compact layout | Done, not yet tested on a real phone |
 | `RelicGame` contract on KUB Chain with MetaMask / KUB Wallet login | Deployed (addresses below) |
-| Audio, AI narrative, final Bangkok art | Not built |
+| Sound: digging effects per tool, tile break, find chime, map opening, cozy background music, mute button and volume sliders | Done |
+| AI narrative, final Bangkok art | Not built |
 
 ### Contract deployments
 
@@ -86,6 +88,8 @@ npm run dev     # open the URL the terminal prints
 npm run build   # production build into dist/
 npm test        # unit tests
 ```
+
+All sounds and the music are original and made by [tools/build_audio.py](tools/build_audio.py) (needs Python with numpy, and ffmpeg). Run `python tools/build_audio.py` to rebuild them into `public/assets/audio/`.
 
 To enable chain mode, copy `.env.example` to `.env.local` and fill in the public `VITE_KUB_*` and `VITE_RELIC_CONTRACT_ADDRESS` values (see [contracts/DEPLOYMENT.md](contracts/DEPLOYMENT.md)). Never put private keys in any `VITE_` variable.
 
